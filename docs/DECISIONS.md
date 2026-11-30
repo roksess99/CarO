@@ -4267,3 +4267,77 @@ er wordt niet meer gezocht.
 boven de remschijven, want daar is geen soort bekend om op te mikken. Dat is
 dezelfde ruis bij dezelfde bron; het vraagt een eigen afweging (meer ophalen
 en zelf rangschikken kost megabytes per zoekopdracht) en is niet gevraagd.
+
+---
+
+## 39. Een actie op een productgroep meet die hele productgroep — VASTGESTELD 2026-11-30
+
+De eigenaar zette een geplande actie van 10% op banden klaar om de
+doorgestreepte van-prijs aan de praat te krijgen, en vroeg daarna of de meting
+ook voor de andere producten en categorieën kon lopen.
+
+**Dat was geen wens maar een gat.** `partsForRule` riep `getParts` aan zónder
+categorie, en die valt dan terug op de eerste categorie mét aanbod
+(`tyre24-provider.ts`). GEMETEN 2026-11-30 over de toegestane categorieën:
+
+| Familie | Categorieën | Artikelen | Verzoeken van 500 |
+|---|---|---|---|
+| Banden | 6 | **30.166** | 61 |
+| Velgen | 1 | 842 | 2 |
+| Toebehoren | 10 | **32.244** | 65 |
+
+Een actie op "de hele productgroep banden" mat dus 1.573 van de 30.166
+artikelen — **vijf procent**. De klant zag de korting op alle banden en de
+doorgestreepte van-prijs op alleen Auto / SUV. Dat is precies de halve
+prijsaanduiding waar het Besluit prijsaanduiding producten over gaat: je kondigt
+een verlaging aan en onderbouwt hem voor een twintigste van je aanbod.
+
+Alle categorieën van de familie gaan er nu langs.
+
+### Drie dingen die daarbij moesten
+
+**Vier tegelijk in plaats van een voor een.** GEMETEN op drie
+bandencategorieën met `limit=500`: na elkaar 33,5 s, met z'n drieën tegelijk
+15,5 s, en de losse antwoordtijden bleven gelijk (15,1 / 8,9 / 9,5 tegen
+15,5 / 8,8 / 10,6). De Products-API heeft geen moeite met gelijktijdigheid —
+anders dan de Wearparts-API, die op twee gelijktijdige `limit=300`-vragen een
+HTTP 500 geeft (@docs/api/WEARPARTS.md). Vier tegelijk is zo'n 24 verzoeken per
+minuut, ruim binnen de honderd die de leverancier toestaat voor de héle winkel.
+
+**`MAX_PAGES` van 10 naar 25.** Er stond bij dat 5.000 artikelen "ruim boven de
+grootste categorie" lag. Dat klopte niet: Transporter telt er 11.485 en
+"Rad & Reifenzubehör" 7.365, dus daar viel meer dan de helft stil buiten de
+meting — en een artikel zonder geschiedenis krijgt nooit een van-prijs terwijl
+de korting er wel op zit. Dit is hetzelfde soort stille fout als de
+groep-ids van #7: niets gaat stuk, er klopt alleen iets niet.
+
+**Een noodrem van 100.000 artikelen per ronde.** Geen streefgetal — alle drie
+de families samen zijn er 63.252, dus er is ruimte. Hij staat er voor het geval
+de leverancier een categorie opeens vertienvoudigt; dan mag de nachtelijke taak
+niet tot de ochtend doorpompen.
+
+### Wat het kost, eerlijk
+
+De opslagraming in #14 ging uit van ~20 MB. Die klopt niet meer. Een rij is
+ruim honderd bytes en gaat na veertig dagen weg, dus één lopende bandenactie is
+30.166 × 40 ≈ 1,2 miljoen rijen, zo'n 120 MB; alle drie de families tegelijk
+zou 2,5 miljoen rijen zijn. Dat is de prijs van een van-prijs die op élk artikel
+van de actie klopt in plaats van op het eerste rijtje, en die afweging is
+eenvoudig: een van-prijs die je niet kunt onderbouwen mag je niet tonen.
+
+De tijd gaat van ~100 s naar zo'n drie en een halve minuut per familie. De
+`maxDuration` van het cron-adres staat daarom op 900 in plaats van 300 — al is
+dat een Vercel-afspraak die `next start` bij de hostingpartij niet afdwingt.
+
+### Wat hier niet onder valt
+
+**Onderdelen blijven onmeetbaar in de breedte.** Die catalogus hangt aan een
+`carId` en is niet als lijst op te vragen (#7, #14). Een actie op één artikel
+kan wél. Alle vijftien regels die er tot vandaag waren stonden op onderdelen of
+op een soort onderdeel, en de taakrun van 30 november 01:06 noteerde dan ook
+`rules: 2, parts: 0, requests: 0` — hij draaide elke nacht trouw en deed niets.
+`price_history` stond daardoor op nul rijen.
+
+**En nooit de hele catalogus.** De regel uit #14 blijft staan: we meten
+uitsluitend wat in een actie zit of er binnen 35 dagen in gaat. Geen actie, geen
+meting.
