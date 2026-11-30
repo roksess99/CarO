@@ -4329,6 +4329,34 @@ De tijd gaat van ~100 s naar zo'n drie en een halve minuut per familie. De
 `maxDuration` van het cron-adres staat daarom op 900 in plaats van 300 — al is
 dat een Vercel-afspraak die `next start` bij de hostingpartij niet afdwingt.
 
+### De eerste volledige ronde legde nog twee dingen bloot — 2026-11-30
+
+**De paginalus stopte te vroeg.** Er stond `if (batch.length < PAGE_SIZE) break`
+met als uitleg "minder dan een volle pagina betekent: dit was de laatste". Dat
+klopt voor de leverancier maar niet voor ons: `getParts` levert `Part[]` ná de
+assortimentszeef en ná `sellableOffer`, dus een volle pagina van vijfhonderd
+komt er als vierhonderd uit zodra er honderd afvallen — en dan stopte de lus
+middenin de categorie.
+
+GEMETEN op de eerste volledige ronde: **45 verzoeken, 20.684 artikelen**,
+terwijl de zes bandencategorieën samen 30.166 artikelen in 63 pagina's tellen.
+Een derde viel stil buiten de meting, zonder fout en zonder melding — hetzelfde
+soort stille fout als het halve assortiment hierboven. Hij stopt nu pas op een
+**lege** pagina. Dat kost één extra verzoek per categorie.
+
+**En hij duurt lang: 631 seconden.** De pagina's bínnen een categorie gaan nog
+een voor een, dus een ronde duurt zo lang als de dikste categorie plus de
+golfindeling: met vier tegelijk vielen de zes categorieën in twee golven en
+telden de twee dikste bij elkaar op. `CATEGORY_CONCURRENCY` staat daarom op zes
+— dan passen ze in één golf en bepaalt alleen Transporter (23 pagina's) de duur.
+
+**Wat daarbij blijft staan als risico:** `recordPrices` schrijft pas aan het
+eind van de hele ronde, en de auditregel ook. Wordt een ronde onderweg
+afgebroken, dan is er niets bewaard én niets te zien — precies waarom twee
+pogingen eerst als "stil mislukt" oogden terwijl ze gewoon nog bezig waren.
+Zolang een ronde binnen de minuten blijft is dat te dragen; wordt hij langer,
+dan moet het wegschrijven per categorie.
+
 ### Wat hier niet onder valt
 
 **Onderdelen blijven onmeetbaar in de breedte.** Die catalogus hangt aan een

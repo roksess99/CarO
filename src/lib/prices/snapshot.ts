@@ -71,10 +71,17 @@ const MAX_PAGES = 25;
  * er dus geen moeite mee — anders dan de Wearparts-API, die op twee
  * gelijktijdige `limit=300`-vragen een HTTP 500 geeft (@docs/api/WEARPARTS.md).
  *
- * Vier tegelijk is ongeveer 24 verzoeken per minuut; de leverancier staat er
+ * Zes tegelijk is ongeveer 30 verzoeken per minuut; de leverancier staat er
  * 100 toe voor de héle winkel, dus daar blijft ruimte over voor bezoekers.
+ *
+ * **Waarom zes en niet vier.** De pagina's bínnen een categorie gaan nog wél
+ * een voor een, dus een ronde duurt zo lang als de dikste categorie: Transporter
+ * telt 11.485 artikelen en dus 23 pagina's. Met vier tegelijk vallen de zes
+ * bandencategorieën in twee golven en tellen de twee dikste bij elkaar op —
+ * GEMETEN 2026-11-30: 631 seconden. Met zes passen ze in één golf en bepaalt
+ * alleen Transporter de duur.
  */
-const CATEGORY_CONCURRENCY = 4;
+const CATEGORY_CONCURRENCY = 6;
 
 /**
  * Harde bovengrens op wat één meting ophaalt.
@@ -102,7 +109,25 @@ export interface SnapshotResult {
   ms: number;
 }
 
-/** Alle artikelen van één categorie, pagina voor pagina. */
+/**
+ * Alle artikelen van één categorie, pagina voor pagina.
+ *
+ * **Stoppen bij een lege pagina, niet bij een halfvolle.** Hier stond
+ * `if (batch.length < PAGE_SIZE) break` met als uitleg "minder dan een volle
+ * pagina betekent: dit was de laatste". Dat klopt voor de leverancier maar
+ * niet voor ons: `getParts` geeft `Part[]` terug ná de assortimentszeef en
+ * na `sellableOffer`, dus een volle pagina van vijfhonderd artikelen komt er
+ * als vierhonderd uit zodra er honderd afvallen — en dan stopte de lus
+ * middenin de categorie.
+ *
+ * GEMETEN 2026-11-30 op de eerste volledige ronde over banden: 45 verzoeken
+ * en 20.684 artikelen, terwijl de zes categorieën samen 30.166 artikelen in
+ * 63 pagina's tellen. Een derde van het aanbod viel stil buiten de meting,
+ * zonder fout en zonder melding.
+ *
+ * De prijs is één extra verzoek per categorie: de lege pagina waarop hij nu
+ * stopt. Dat is zes verzoeken op een ronde van ruim zestig.
+ */
 async function partsInCategory(
   family: ProductFamily,
   categorySlug: string | undefined,
@@ -118,9 +143,8 @@ async function partsInCategory(
       limit: PAGE_SIZE,
       page,
     });
+    if (batch.length === 0) break;
     found.push(...batch);
-    // Minder dan een volle pagina terug betekent: dit was de laatste
-    if (batch.length < PAGE_SIZE) break;
   }
   return found;
 }
