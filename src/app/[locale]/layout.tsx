@@ -5,7 +5,7 @@ import {
   getTranslations,
   setRequestLocale,
 } from "next-intl/server";
-import { Anton, Inter } from "next/font/google";
+import { Anton, Barlow_Condensed, Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { BackToTop } from "@/components/back-to-top";
 import { CookieNotice } from "@/components/cookie-notice";
@@ -21,6 +21,16 @@ import "../globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+// Kopfont voor h1 en h2 (docs/BRAND.md, @docs/DECISIONS.md #39). Barlow is
+// getekend naar Californische kentekenplaten en verkeersborden: het
+// letterbeeld van de weg, en smal genoeg om een lange Nederlandse kop als
+// "Auto-onderdelen die op jouw auto passen" op twee regels te houden.
+const barlow = Barlow_Condensed({
+  variable: "--font-barlow",
+  weight: ["600", "700"],
   subsets: ["latin"],
 });
 
@@ -96,7 +106,7 @@ export default async function LocaleLayout({
       lang={locale}
       dir="ltr"
       suppressHydrationWarning
-      className={`${inter.variable} ${anton.variable}`}
+      className={`${inter.variable} ${barlow.variable} ${anton.variable}`}
     >
       <head>
         {/* Moet vóór de eerste schilderbeurt draaien, anders flitst de pagina

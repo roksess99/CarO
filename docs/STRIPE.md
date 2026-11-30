@@ -1,10 +1,14 @@
 # Stripe — integratienotities en wat er nog moet
 
 Gebouwd 2026-10-09, nadat Mollie de aanvraag definitief afwees en diezelfde dag
-uit de code ging (@docs/DECISIONS.md #30). **Stripe is nu de enige betaaldienst,
-en er kan nog niet betaald worden**: de verificatie loopt. Dat meldt de winkel
-zelf — rood in het beheerpaneel, en op het afrekenscherm vóórdat de klant zijn
-gegevens invult.
+uit de code ging (@docs/DECISIONS.md #30). **Stripe is de enige betaaldienst.**
+
+**LIVE sinds 2026-11-30** (@docs/DECISIONS.md #43): `pnpm stripe:check` geeft op
+de live sleutel `Innen ja` en `Uitkeren ja`. Volgens de eigenaar staan iDEAL,
+creditcard, Apple Pay en Google Pay aan. Alles hieronder over "verificatie
+loopt" en "iDEAL ontbreekt" is de geschiedenis tot die dag. Valt het account
+ooit terug, dan meldt de winkel dat zelf — rood in het beheerpaneel, en op het
+afrekenscherm vóórdat de klant zijn gegevens invult.
 
 | Wat | Waarde |
 |---|---|

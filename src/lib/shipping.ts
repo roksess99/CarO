@@ -43,3 +43,15 @@ export function calculateShipping(subtotalCents: number): ShippingResult {
 
 export const FREE_SHIPPING_THRESHOLD_CENTS = FREE_SHIPPING_FROM_CENTS;
 export const STANDARD_SHIPPING_CENTS = SHIPPING_COST_CENTS;
+
+/**
+ * De gebruikelijke levertijd, in werkdagen. Opgegeven door de eigenaar
+ * 2026-11-30 (@docs/DECISIONS.md #42).
+ *
+ * **Een indicatie, geen toezegging**, en daarom staat er overal "meestal"
+ * bij. De datum die de groothandel per artikel opgeeft (#27) blijft leidend:
+ * waar die er is, staat hij erbij en wint hij. GEMETEN in #27: 3 à 4
+ * werkdagen tussen bestellen en de opgegeven datum, dus het bovenste getal is
+ * krap. Verandert dit, dan op deze ene plek.
+ */
+export const TYPICAL_DELIVERY_WORKDAYS = { min: 2, max: 3 } as const;

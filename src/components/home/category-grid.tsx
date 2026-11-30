@@ -24,10 +24,17 @@ export async function CategoryGrid() {
   }));
 
   return (
-    <section className="site-container py-12 md:py-16">
-      <h2 className="text-center text-2xl md:text-3xl">{t("title")}</h2>
-      <div className="mt-8">
-        <CategoryTiles tiles={tiles} />
+    // Een eigen band in de surfacekleur: na de onderdeeltegels de tweede
+    // manier van kiezen, en het ritme licht–vlak–licht laat zien waar een
+    // blok ophoudt zonder dat er een kaart omheen hoeft (#39).
+    <section className="mt-12 border-y border-border bg-surface md:mt-16">
+      <div className="site-container py-12 md:py-16">
+        <div className="ruled">
+          <h2 className="text-step-h2">{t("title")}</h2>
+        </div>
+        <div className="mt-8">
+          <CategoryTiles tiles={tiles} />
+        </div>
       </div>
     </section>
   );

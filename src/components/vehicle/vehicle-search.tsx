@@ -17,7 +17,11 @@ import {
 } from "@/components/vehicle/use-vehicle";
 import { Link } from "@/i18n/navigation";
 import { vehicleName } from "@/lib/vehicle/label";
+import { isValidPlate, normalizePlate } from "@/lib/vehicle/plate";
 import type { VehicleLookupError } from "@/lib/vehicle/types";
+
+/** Na zoveel milliseconden heet een lookup traag */
+const SLOW_MS = 6000;
 
 export function VehicleSearch({
   autoFocus = false,
@@ -29,10 +33,17 @@ export function VehicleSearch({
    * en past de knop met een kort woord.
    */
   compact = false,
+  /**
+   * De uitweg als het kenteken niet lukt: springt naar de merk/model-kiezer.
+   * Alleen meegegeven waar die kiezer ook staat (VehicleFinder); zonder
+   * blijft het bij de tekst van de melding.
+   */
+  onFallback,
 }: {
   autoFocus?: boolean;
   onSelected?: () => void;
   compact?: boolean;
+  onFallback?: () => void;
 } = {}) {
   const t = useTranslations("vehicle");
   const locale = useLocale();
@@ -44,6 +55,11 @@ export function VehicleSearch({
   const [plate, setPlate] = useState("");
   const [error, setError] = useState<VehicleLookupError | null>(null);
   const [pending, startTransition] = useTransition();
+  // Duurt de lookup langer dan SLOW_MS, dan zeggen we dat en bieden we de
+  // andere route aan. Gezet in een timer, nooit rechtstreeks in een effect
+  // (lintregel react-hooks/set-state-in-effect), en teruggezet bij een
+  // nieuwe poging.
+  const [slow, setSlow] = useState(false);
   const vehicle = useVehicle();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -54,6 +70,12 @@ export function VehicleSearch({
     if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
 
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [pending]);
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // Leeg veld: dezelfde melding als bij een verkeerd kenteken, maar zonder
@@ -61,12 +83,18 @@ export function VehicleSearch({
     // daarom niet meer op `disabled` zolang het veld leeg is — dan was hij
     // grijs bij elk eerste bezoek en had de hero geen enkele oranje knop
     // (@docs/DECISIONS.md #36, .claude/rules/frontend.md).
-    if (plate.trim().length === 0) {
+    //
+    // Hetzelfde voor een kenteken dat geen zes tekens heeft: dat weet de
+    // browser al, en de server zou precies hetzelfde zeggen (lib/vehicle/
+    // plate.ts is dezelfde regel). Scheelt een ronde, en de melding staat er
+    // meteen.
+    if (!isValidPlate(normalizePlate(plate))) {
       setError("invalidPlate");
       inputRef.current?.focus();
       return;
     }
     setError(null);
+    setSlow(false);
     startTransition(async () => {
       const result = await lookupVehicleAction(plate);
       if (result.ok) {
@@ -171,7 +199,15 @@ export function VehicleSearch({
         dir="ltr"
         // h-16: het belangrijkste invoerveld van de shop, en meteen een royaal
         // aanraakdoel op een telefoon (WCAG 2.2 doelgrootte).
-        className="flex h-16 w-full overflow-hidden rounded-md border-2 focus-within:ring-2 focus-within:ring-caro-orange focus-within:ring-offset-2"
+        // Focusring in de voorgrondkleur, niet in oranje: oranje haalt op wit
+        // 2,87:1 en een focusindicator moet 3:1 halen (WCAG 2.4.13 / 1.4.11).
+        // Bij een fout een rode ring, naast de tekst eronder — nooit alleen
+        // kleur.
+        className={`flex h-16 w-full overflow-hidden rounded-md border-2 focus-within:ring-2 focus-within:ring-offset-2 ${
+          error
+            ? "ring-2 ring-danger ring-offset-2 focus-within:ring-danger"
+            : "focus-within:ring-foreground"
+        }`}
         style={{ borderColor: PLATE_INK, backgroundColor: PLATE_YELLOW }}
       >
         <EuStrip className="w-10" />
@@ -180,7 +216,12 @@ export function VehicleSearch({
           id={fieldId}
           name="plate"
           value={plate}
-          onChange={(event) => setPlate(event.target.value)}
+          onChange={(event) => {
+            setPlate(event.target.value);
+            // Een oude melding hoort niet te blijven staan terwijl de klant
+            // hem al aan het rechtzetten is.
+            if (error) setError(null);
+          }}
           placeholder={t("placeholder")}
           autoComplete="off"
           autoCapitalize="characters"
@@ -192,7 +233,7 @@ export function VehicleSearch({
           maxLength={10}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="w-full min-w-0 bg-transparent px-3 text-center text-3xl font-bold tracking-widest uppercase outline-none placeholder:text-lg placeholder:font-normal placeholder:tracking-normal placeholder:text-[#0e1013]/45"
+          className="w-full min-w-0 bg-transparent px-3 text-center text-3xl font-bold tracking-widest uppercase outline-none placeholder:text-lg placeholder:font-normal placeholder:tracking-normal placeholder:text-[#0e1013]/60"
           style={{ color: PLATE_INK }}
         />
       </div>
@@ -204,18 +245,28 @@ export function VehicleSearch({
         disabled={pending}
         className="mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-md bg-caro-orange px-6 text-base font-bold text-caro-ink disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted"
       >
+        {/* Tijdens het zoeken een draaiende boog op de plek van het
+            vergrootglas: zelfde maat, dus de knop verspringt niet. Bij
+            prefers-reduced-motion staat hij stil (globals.css) en zegt de
+            tekst het. */}
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="size-5 shrink-0"
+          className={`size-5 shrink-0 ${pending ? "animate-spin" : ""}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
+          {pending ? (
+            <path d="M12 3a9 9 0 1 0 9 9" />
+          ) : (
+            <>
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </>
+          )}
         </svg>
         {/* Niet "Zoek auto": die knop staat ook onder de merk/model-kiezer
             eronder, en twee identieke knoppen in één paneel laten de klant
@@ -234,7 +285,27 @@ export function VehicleSearch({
             {t(`errors.${error}`)}
           </p>
         )}
+        {/* Trage lookup: zeggen dat het langer duurt, en de andere weg
+            aanbieden in plaats van de klant te laten wachten op een knop
+            die "Zoeken…" blijft zeggen. */}
+        {pending && slow && (
+          <p className="mt-3 text-sm text-muted">{t("slow")}</p>
+        )}
       </div>
+
+      {/* De uitweg als knop en niet alleen als zin: "kies hieronder op merk
+          en model" stond er al, maar de klant moest zelf zoeken waar. Niet
+          bij een verkeerd getypt kenteken — dan is overtypen de oplossing. */}
+      {onFallback &&
+        ((error && error !== "invalidPlate") || (pending && slow)) && (
+          <button
+            type="button"
+            onClick={onFallback}
+            className="snap mt-3 flex min-h-11 w-full items-center justify-center rounded-md border border-border px-4 text-sm font-semibold hover:border-foreground"
+          >
+            {t("fallbackPicker")}
+          </button>
+        )}
     </form>
   );
 }

@@ -21,6 +21,16 @@
   --border: color-mix(in srgb, var(--caro-grey) 25%, transparent);
   /* Functionele foutkleur (niet in BRAND.md; 4,5:1+ op beide achtergronden) */
   --danger: #b42318;
+
+  /* Typografische schaal voor de koppen (Barlow Condensed, BRAND.md).
+     Een smal font leest bij dezelfde px kleiner dan Inter, dus de stappen
+     liggen hoger dan de Tailwind-maten die er eerst stonden. */
+  --step-h1: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  --step-h2: clamp(1.625rem, 1.3rem + 1.3vw, 2.25rem);
+
+  /* Eén curve voor alle reacties op een handeling (hover, focus, open) */
+  --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-snap: 160ms;
 }
 
 .dark {
@@ -50,6 +60,16 @@
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-anton: var(--font-anton), sans-serif;
+  --font-display: var(--font-barlow), var(--font-inter), system-ui, sans-serif;
+}
+
+/* Afronding draagt hiërarchie: een bedieningselement is krapper dan een
+   tegel, en een paneel is het ruimst. Niet overal dezelfde ronding.
+   Als gewoon @theme (niet inline): dan bestaan ze ook als CSS-variabele. */
+@theme {
+  --radius-control: 0.375rem;
+  --radius-tile: 0.625rem;
+  --radius-panel: 0.875rem;
 }
 
 @layer base {
@@ -60,13 +80,27 @@
     line-height: 1.6;
   }
 
-  h1,
-  h2,
   h3,
   h4 {
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.2;
+  }
+
+  /* h1 en h2 in het kopfont (BRAND.md, @docs/DECISIONS.md #39). Geen
+     negatieve spatiëring: die maakt een smalle letter dicht. h3 en dieper
+     blijven Inter — dat zijn kopjes in lopende tekst en panelen, en daar
+     telt leesbaarheid boven karakter. */
+  h1,
+  h2 {
+    /* Niet var(--font-display): @theme inline zet die alleen in utilities */
+    font-family: var(--font-barlow), var(--font-inter), system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.005em;
+    line-height: 1.1;
+  }
+  h2 {
+    font-weight: 600;
   }
 
   /* Dunne scrollbar in keuzelijsten. De standaardbalk is op Windows 17px
@@ -106,12 +140,66 @@
   }
 }
 
-/* Eyebrow/label-stijl uit BRAND.md */
+/* Eyebrow/label-stijl uit BRAND.md. Altijd Inter, ook op een h2: het kopfont
+   is voor koppen, een label in hoofdletters hoort bij de UI. */
 @utility eyebrow {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  letter-spacing: 0.12em;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
   color: var(--muted);
+}
+
+/* Koppen op de schaal hierboven */
+@utility text-step-h1 {
+  font-size: var(--step-h1);
+}
+@utility text-step-h2 {
+  font-size: var(--step-h2);
+}
+
+/* Maatlijn boven een sectiekop, als op een technische tekening: een fijne
+   liniaal met om de centimeter een langere streep, en het nulpunt in
+   merkoranje. Structuur, geen versiering — hij markeert waar een nieuw blok
+   begint, en vervangt de eyebrow die er anders boven zou staan. Oranje als
+   vlak, niet als tekst (BRAND.md). */
+@utility ruled {
+  position: relative;
+  padding-top: 1.25rem;
+  background-image:
+    linear-gradient(var(--caro-orange), var(--caro-orange)),
+    repeating-linear-gradient(
+      to right,
+      var(--border) 0 1px,
+      transparent 1px 40px
+    ),
+    repeating-linear-gradient(
+      to right,
+      var(--border) 0 1px,
+      transparent 1px 8px
+    ),
+    linear-gradient(var(--border), var(--border));
+  background-size:
+    3rem 3px,
+    100% 9px,
+    100% 5px,
+    100% 1px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    0 0;
+  background-repeat: no-repeat;
+}
+
+/* Reactie op een handeling. Alleen kleur en rand: geen schaal of schaduw die
+   een rij tegels laat deinen. Bij prefers-reduced-motion zet de regel in
+   @layer base de duur al op nul. */
+@utility snap {
+  transition-property: color, background-color, border-color, outline-color,
+    text-decoration-color;
+  transition-timing-function: var(--ease-snap);
+  transition-duration: var(--dur-snap);
 }
 
 /* Pijltje bij een opengeklapte vraag.

@@ -42,8 +42,15 @@ export function VehiclePicker({
   const [models, setModels] = useState<string[]>([]);
   const [types, setTypes] = useState<VehicleTypeOption[]>([]);
   const [pending, startTransition] = useTransition();
+  // Welke stap nog ontbreekt, als de klant op de knop drukt voordat hij klaar
+  // is. Leeg zolang hij niet gedrukt heeft: geen melding vooraf.
+  const [missing, setMissing] = useState<"make" | "model" | "type" | null>(
+    null,
+  );
+  const statusId = `${baseId}-status`;
 
   function chooseMake(value: string) {
+    setMissing(null);
     setMake(value);
     setModel("");
     setType("");
@@ -54,6 +61,7 @@ export function VehiclePicker({
   }
 
   function chooseModel(value: string) {
+    setMissing(null);
     setModel(value);
     setType("");
     setTypes([]);
@@ -63,7 +71,11 @@ export function VehiclePicker({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!make || !model) return;
+    const gap = !make ? "make" : !model ? "model" : !type ? "type" : null;
+    if (gap) {
+      setMissing(gap);
+      return;
+    }
     const chosen = types.find((option) => option.label === type);
     saveVehicle({
       source: "manual",
@@ -102,7 +114,10 @@ export function VehiclePicker({
       id: `${baseId}-type`,
       label: t("typeLabel"),
       value: type,
-      onChange: setType,
+      onChange: (value: string) => {
+        setMissing(null);
+        setType(value);
+      },
       options: types.map((option) => option.label),
       placeholder: t("chooseType"),
     },
@@ -166,13 +181,22 @@ export function VehiclePicker({
         })}
       </div>
 
+      {/* aria-disabled in plaats van disabled zolang er een stap ontbreekt:
+          zo kan hij bij een klik zeggen wélke (.claude/rules/frontend.md, "een
+          knop die niet kan, zegt waarom"). Echt disabled alleen tijdens het
+          laden — dan valt er niets uit te leggen. */}
       <button
         type="submit"
-        disabled={!make || !model || !type || pending}
-        className="!mt-4 w-full rounded-md bg-caro-orange px-6 py-3 font-semibold text-caro-ink disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted"
+        disabled={pending}
+        aria-disabled={!make || !model || !type ? true : undefined}
+        aria-describedby={missing ? statusId : undefined}
+        className="!mt-4 min-h-12 w-full rounded-md bg-caro-orange px-6 py-3 font-semibold text-caro-ink aria-disabled:cursor-not-allowed aria-disabled:bg-surface aria-disabled:text-muted disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted"
       >
         {t("search")}
       </button>
+      <p id={statusId} role="status" className="text-sm text-muted">
+        {missing ? t(`pickMissing.${missing}`) : ""}
+      </p>
     </form>
   );
 }

@@ -24,12 +24,12 @@ export async function PopularMakes() {
         {t("makesTitle")}
       </h2>
       <p className="mt-2 max-w-2xl text-muted">{t("makesIntro")}</p>
-      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
         {CAR_MAKES.map((make) => (
           <li key={make}>
             <Link
               href={{ pathname: "/my-car", query: { merk: make } }}
-              className="flex h-full items-center rounded-md border border-border bg-background px-3 py-2 text-sm font-semibold hover:border-caro-orange hover:bg-surface"
+              className="snap flex h-full items-center rounded-control border border-border bg-background px-3 py-2 text-sm font-semibold hover:border-caro-orange hover:bg-surface"
             >
               {make}
             </Link>
@@ -39,7 +39,7 @@ export async function PopularMakes() {
       <p className="mt-4 text-sm">
         <Link
           href="/my-car"
-          className="font-semibold underline decoration-caro-orange decoration-2 underline-offset-4"
+          className="snap font-semibold underline decoration-caro-orange decoration-2 underline-offset-4"
         >
           {t("makesAll")} ›
         </Link>

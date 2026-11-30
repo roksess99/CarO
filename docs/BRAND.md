@@ -78,7 +78,15 @@ dat is het enige gat in deze map.
 ## Typografie
 
 - **Woordmerk**: Anton (of de outlines in de SVG). Alleen in het logo, nooit in de UI.
-- **UI kop**: Inter, weight 700, `letter-spacing: -0.02em`
+- **Koppen h1 en h2**: **Barlow Condensed**, 700 voor h1 en 600 voor h2, zonder
+  negatieve spatiëring. Sinds 2026-11-30, keuze van de eigenaar
+  (@docs/DECISIONS.md #39). Barlow is getekend naar kentekenplaten en
+  verkeersborden — het letterbeeld van de weg — en smal genoeg om een lange
+  Nederlandse kop kort te houden. Grootte via de schaal `--step-h1` en
+  `--step-h2` in `globals.css`.
+- **Kop h3 en dieper**: Inter, weight 700, `letter-spacing: -0.02em`. Kopjes in
+  panelen en lopende tekst; daar gaat leesbaarheid boven karakter.
+- **Eyebrows blijven Inter**, ook als ze op een `<h2>` staan (de voettekst).
 - **UI body**: Inter, weight 400, `line-height: 1.6`
 - **Labels/eyebrows**: Inter 600, uppercase, `letter-spacing: 0.12em`, kleur `--caro-grey`
 - **Cijfers en artikelnummers**: `font-variant-numeric: tabular-nums`. OE-nummers zijn data,

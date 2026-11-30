@@ -6,7 +6,10 @@ import { TyreSizeForm } from "@/components/tyres/tyre-size-form";
 import { getPathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { familySlug } from "@/lib/catalog/families";
-import { FREE_SHIPPING_THRESHOLD_CENTS } from "@/lib/shipping";
+import {
+  FREE_SHIPPING_THRESHOLD_CENTS,
+  TYPICAL_DELIVERY_WORKDAYS,
+} from "@/lib/shipping";
 import { formatPriceCents } from "@/lib/format";
 import { offerSlides } from "@/lib/discounts/offers";
 import { vehicleMakeNames } from "@/lib/vehicle/makes";
@@ -40,10 +43,34 @@ export async function Hero() {
     },
   });
 
+  // Elk voordeel zijn eigen tekening: drie dezelfde vinkjes lezen als een
+  // opsomming, drie verschillende tekens als drie verschillende beloftes
+  // (#39). Lijntekeningen in currentColor, zelfde stijl als group-icon.tsx.
   const usps = [
-    t("uspShipping", { amount: formatPriceCents(FREE_SHIPPING_THRESHOLD_CENTS) }),
-    t("uspReturns"),
-    t("uspVat"),
+    {
+      // Levertijd vooraan: dat is de vraag die een klant met een stilstaande
+      // auto als eerste heeft (#42).
+      text: t("uspDelivery", TYPICAL_DELIVERY_WORKDAYS),
+      // Bestelwagen
+      icon: "M3 6h11v9H3zM14 9h4l3 3v3h-7M7.5 18.5a1.5 1.5 0 1 0 0-.01M17.5 18.5a1.5 1.5 0 1 0 0-.01",
+    },
+    {
+      text: t("uspShipping", {
+        amount: formatPriceCents(FREE_SHIPPING_THRESHOLD_CENTS),
+      }),
+      // Pakket
+      icon: "M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9",
+    },
+    {
+      text: t("uspReturns"),
+      // Pijl terug
+      icon: "M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3",
+    },
+    {
+      text: t("uspVat"),
+      // Bon met een streep
+      icon: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+    },
   ];
 
   // Géén overflow-hidden op de sectie: de keuzelijst van de autokiezer hangt
@@ -55,13 +82,16 @@ export async function Hero() {
       <HeroBackdrop />
       {/* relative: de inhoud moet boven de tekening blijven */}
       <div className="relative site-container py-8 md:py-12">
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,28rem)_1fr]">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,30rem)_1fr]">
           {/* Oranje bovenrand en schaduw: dit paneel is waar de klant moet
               beginnen, en naast een banner van dubbele breedte viel het
               eerder weg. Oranje mag hier omdat het een vlak is en geen
               tekst (docs/BRAND.md). */}
-          <div className="rounded-xl border border-border border-t-4 border-t-caro-orange bg-background p-5 shadow-xl">
-            <h1 className="text-xl md:text-2xl">{t("title")}</h1>
+          <div className="rounded-panel border border-border border-t-4 border-t-caro-orange bg-background p-5 shadow-xl md:p-6">
+            {/* Het kopfont op de grootste stap van de schaal: dit is de enige
+                h1 van de pagina en de zoekvraag waar de winkel om draait
+                (#36, #39). */}
+            <h1 className="text-step-h1">{t("title")}</h1>
             <div className="mt-5">
               <VehicleFinder makes={makes} />
             </div>
@@ -80,8 +110,8 @@ export async function Hero() {
             // element en dus de LCP; deze strook ernaast heeft geen beeld.
             <div className="flex flex-col gap-4">
               <OfferCarousel slides={offers} />
-              <div className="rounded-xl border border-border bg-background p-4 md:p-5">
-                <h2 className="text-base md:text-lg">{tInfo("tyreTitle")}</h2>
+              <div className="rounded-panel border border-border bg-background p-4 md:p-5">
+                <h2 className="text-xl md:text-2xl">{tInfo("tyreTitle")}</h2>
                 <TyreSizeForm
                   action={tyreAction}
                   size={null}
@@ -92,11 +122,13 @@ export async function Hero() {
               </div>
             </div>
           ) : (
-            <div className="relative overflow-hidden rounded-xl border border-border bg-background p-5 md:p-8">
+            <div className="relative overflow-hidden rounded-panel border border-border bg-background p-5 md:p-8">
               <HeroBackdrop id="banner" />
               <div className="relative">
-                <p className="eyebrow text-sm">{tInfo("tyreEyebrow")}</p>
-                <h2 className="mt-2 text-2xl md:text-3xl">
+                {/* Geen eyebrow "Banden" meer boven "Banden op maat": een
+                    label dat de kop herhaalt is chrome, geen informatie
+                    (#39). */}
+                <h2 className="text-step-h2">
                   {tInfo("tyreTitle")}
                 </h2>
                 <p className="mt-2 max-w-md text-muted">{tInfo("tyreIntro")}</p>
@@ -122,22 +154,25 @@ export async function Hero() {
             € 100" en "14 dagen bedenktijd" zijn de zinnen die twijfelaars
             overhalen en mogen niet wegvallen (#14). Autodoc en Winparts
             zetten ze net zo los in een strook. */}
-        <ul className="mt-6 grid gap-3 border-t border-border pt-5 sm:grid-cols-3">
+        <ul className="mt-6 grid gap-3 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
           {usps.map((usp) => (
-            <li key={usp} className="flex items-start gap-2 text-sm">
+            <li
+              key={usp.text}
+              className="flex items-center gap-3 text-sm font-semibold"
+            >
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="mt-0.5 size-4 shrink-0 text-caro-orange"
+                className="size-6 shrink-0 text-caro-orange"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.5"
+                strokeWidth="1.75"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-                <path d="m4 12.5 5 5L20 6.5" />
+                <path d={usp.icon} />
               </svg>
-              {usp}
+              {usp.text}
             </li>
           ))}
         </ul>

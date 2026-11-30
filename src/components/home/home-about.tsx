@@ -33,10 +33,10 @@ export async function HomeAbout() {
   ] as const;
 
   return (
-    <section className="border-t border-border bg-surface">
+    <section className="border-t border-border">
       <div className="site-container grid gap-8 py-12 md:py-16 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
-        <div className="max-w-3xl">
-          <h2 className="text-2xl md:text-3xl">
+        <div className="ruled max-w-3xl">
+          <h2 className="text-step-h2">
             {t("aboutTitle", { site: SITE_NAME })}
           </h2>
           <p className="mt-4 text-muted">

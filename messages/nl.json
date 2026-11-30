@@ -214,7 +214,8 @@
       "zomer": "Alle zomerbanden",
       "allseason": "Alle all-season banden"
     },
-    "guideLink": "Hoe lees je je bandenmaat?"
+    "guideLink": "Hoe lees je je bandenmaat?",
+    "sizeMissing": "Kies ook {fields}. Die staan samen op de zijkant van je band, bijvoorbeeld 205/55 R16."
   },
   "categoryTiles": {
     "title": "Winkelen per productgroep"
@@ -249,7 +250,15 @@
     "or": "of",
     "noOptions": "Hier kunnen we niets voor vinden. Kies een andere stap terug, of zoek op kenteken.",
     "searchByPlate": "Zoek op kenteken",
-    "plateHint": "Wij zoeken je auto op bij de RDW en tonen alleen onderdelen die erop passen."
+    "plateHint": "Wij zoeken je auto op bij de RDW en tonen alleen onderdelen die erop passen.",
+    "pickerHint": "Geen kenteken bij de hand, of zoek je voor een andere auto? Kies merk, model en uitvoering.",
+    "fallbackPicker": "Kies je auto op merk en model",
+    "slow": "Dit duurt langer dan normaal. Wacht nog even, of kies je auto op merk en model.",
+    "pickMissing": {
+      "make": "Kies eerst het merk.",
+      "model": "Kies nog het model.",
+      "type": "Kies nog de uitvoering: die bepaalt welke onderdelen passen."
+    }
   },
   "category": {
     "metaDescriptionParts": "{category} bestellen voor jouw auto. Vul je kenteken in en zie direct welke onderdelen passen. Prijzen inclusief 21% btw.",
@@ -395,7 +404,8 @@
     "offersPause": "Pauzeer het doorschuiven",
     "offersPlay": "Schuif weer door",
     "offersGoTo": "Toon aanbieding {number}",
-    "offersCount": "Aanbieding {number} van {total}"
+    "offersCount": "Aanbieding {number} van {total}",
+    "uspDelivery": "Meestal binnen {min} tot {max} werkdagen bezorgd"
   },
   "homeInfo": {
     "aboutTitle": "Onderdelen, banden en velgen bij {site}",
@@ -414,12 +424,41 @@
     "makesTitle": "Populaire automerken",
     "makesIntro": "Kies je merk, daarna model en uitvoering, en zie welke onderdelen passen.",
     "makesAll": "Alle automerken",
-    "tyreEyebrow": "Banden",
     "tyreTitle": "Banden zoeken op maat",
-    "tyreIntro": "Kies de maat die op de zijkant van je huidige band staat, bijvoorbeeld 205/55 R16.",
+    "tyreIntro": "Kies de maat die op de zijkant van je huidige band staat, bijvoorbeeld 205/55 R16. Je kenteken zegt niet welke banden je hebt, dus de maat vul je zelf in.",
     "offersTitle": "Nu in de aanbieding",
     "offersAll": "Alle aanbiedingen",
-    "tyresAll": "Alle banden in {size}"
+    "tyresAll": "Alle banden in {size}",
+    "faqTitle": "Vragen voor je bestelt",
+    "faqIntro": "Hoe je het juiste onderdeel of de juiste bandenmaat vindt, en wat verzenden en terugsturen kost.",
+    "faqAll": "Alle veelgestelde vragen",
+    "brandsTitle": "Merken van onderdelen",
+    "brandsIntro": "Zoek direct op fabrikant, van remmen tot filters.",
+    "howTitle": "Zo vind je het onderdeel dat past",
+    "how": {
+      "car": {
+        "title": "Geef je auto op",
+        "text": "Vul je kenteken in, of kies merk, model en uitvoering. We zoeken je auto op bij de RDW en koppelen hem aan de exacte uitvoering."
+      },
+      "fit": {
+        "title": "Zie alleen wat past",
+        "text": "Bij onderdelen tonen we alleen artikelen die op die uitvoering passen, met het OE-nummer erbij waar de fabrikant het opgeeft. Banden kies je op de maat van je huidige band; bij velgen en toebehoren zoeken we op merk en model."
+      },
+      "deliver": {
+        "title": "Bestel en ontvang",
+        "text": "De groothandel bezorgt rechtstreeks bij je thuis, meestal binnen {min} tot {max} werkdagen. Geeft hij een leverdatum op, dan zie je die vóór je betaalt. Gratis verzending vanaf {amount}, alle prijzen inclusief 21% btw en 14 dagen bedenktijd."
+      }
+    },
+    "howCarLink": "Auto kiezen",
+    "howDeliverLink": "Zo werkt retourneren",
+    "maintenanceTitle": "Onderhoud en APK",
+    "maintenanceIntro": "Onderdelen per klus. Wat er bij jouw auto precies vervangen moet, staat in het onderhoudsboekje.",
+    "maintenance": {
+      "small": "Kleine beurt",
+      "large": "Grote beurt",
+      "apk": "Voor de APK"
+    },
+    "maintenanceTyres": "Banden (minimaal 1,6 mm profiel)"
   },
   "partNames": {
     "remschijf": "Remschijf",
@@ -429,7 +468,13 @@
     "schokdemper": "Schok­demper",
     "bougie": "Bougie",
     "distributieriem": "Distributie­riem",
-    "accu": "Accu"
+    "accu": "Accu",
+    "motorolie": "Motorolie",
+    "interieurfilter": "Interieurfilter",
+    "brandstoffilter": "Brandstoffilter",
+    "remvloeistof": "Remvloeistof",
+    "koelvloeistof": "Koelvloeistof",
+    "wisserblad": "Wisserblad"
   },
   "offers": {
     "title": "Aanbiedingen",
@@ -498,7 +543,8 @@
       "wheelMounting": "Wielmontage"
     },
     "shippingLine": "Verzending {shipping} — gratis vanaf {freeFrom}",
-    "guidesTitle": "Hulp bij het kiezen"
+    "guidesTitle": "Hulp bij het kiezen",
+    "deliveryTypical": "Meestal binnen {min} tot {max} werkdagen bezorgd."
   },
   "cart": {
     "metaTitle": "Winkelwagen — CaroParts",
@@ -703,7 +749,7 @@
   "footer": {
     "termsTitle": "Voorwaarden",
     "shippingTitle": "Verzending",
-    "shippingPending": "Definitieve vervoerder en tarieven volgen bij livegang.",
+    "shippingPending": "De vervoerder verschilt per bestelling. Zodra je pakket onderweg is, krijg je de track & trace per mail.",
     "contactTitle": "Contact en bedrijfsgegevens",
     "vat": "Alle prijzen zijn inclusief 21% btw.",
     "shipping": "Verzendkosten zie je vóór het afrekenen.",
@@ -730,7 +776,10 @@
     "idealWeroAlt": "iDEAL en Wero",
     "reviewsLink": "Beoordelingen",
     "aboutLink": "Over CaroParts",
-    "guidesLink": "Gidsen"
+    "guidesLink": "Gidsen",
+    "delivery": "Meestal binnen {min} tot {max} werkdagen bezorgd.",
+    "applePayAlt": "Apple Pay",
+    "googlePayAlt": "Google Pay"
   },
   "terms": {
     "title": "Algemene voorwaarden",
@@ -934,7 +983,7 @@
     "q": {
       "shipping": {
         "question": "Wat kost verzenden?",
-        "answer": "Verzenden binnen Nederland kost {shipping}. Vanaf {freeFrom} betaal je geen verzendkosten. Wij versturen met PostNL, DHL of DPD; de definitieve vervoerder maken we bekend bij de start van de shop. Wij streven naar levering binnen dertig dagen en laten het je weten als dat niet lukt — je kunt de bestelling dan kosteloos annuleren."
+        "answer": "Verzenden binnen Nederland kost {shipping}. Vanaf {freeFrom} betaal je geen verzendkosten. De vervoerder verschilt per bestelling, bijvoorbeeld PostNL, DHL of DPD. Zodra je pakket onderweg is, krijg je de track & trace per mail. Meestal is je bestelling binnen {min} tot {max} werkdagen bij je; geeft de groothandel een datum op, dan zie je die bij het artikel en in de winkelwagen. Duurt het langer, dan laten we het je weten en kun je de bestelling kosteloos annuleren."
       },
       "vat": {
         "question": "Zijn de prijzen inclusief btw?",
@@ -942,7 +991,7 @@
       },
       "payment": {
         "question": "Hoe kan ik betalen?",
-        "answer": "Je betaalt vooraf met een van de methoden die in de checkout staan. Zodra de betaling binnen is gaat de bestelling de deur uit. Welke methoden dat precies worden, maken we bekend bij de start van de shop — wij tonen liever niets dan een betaalmethode die nog niet werkt."
+        "answer": "Je betaalt vooraf via Stripe, met {methods}. Apple Pay en Google Pay zie je alleen op een telefoon of browser die ze ondersteunt. Je bank- en kaartgegevens vul je in op de betaalpagina van Stripe en komen nooit bij ons binnen. Zodra de betaling binnen is, gaat je bestelling naar de groothandel."
       },
       "returns": {
         "question": "Kan ik een onderdeel terugsturen?",
@@ -968,7 +1017,8 @@
         "question": "Welke bandenmaat heb ik nodig?",
         "answer": "Die staat op de zijkant van je huidige band, bijvoorbeeld 205/55 R16: de breedte in millimeters, de hoogte als percentage van die breedte, en de velgdiameter in inches. Er bestaat geen betrouwbare weg van kenteken naar bandenmaat, dus die vul je zelf in bij de bandenmaatkiezer."
       }
-    }
+    },
+    "card": "creditcard"
   },
   "contact": {
     "metaTitle": "Contact",

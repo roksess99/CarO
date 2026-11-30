@@ -8,7 +8,9 @@ import { priceInSentence } from "@/lib/format";
 import {
   FREE_SHIPPING_THRESHOLD_CENTS,
   STANDARD_SHIPPING_CENTS,
+  TYPICAL_DELIVERY_WORKDAYS,
 } from "@/lib/shipping";
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { SITE_NAME, faqJsonLd, localizedMetadata, socialMetadata } from "@/lib/site";
 
 type Props = {
@@ -57,6 +59,16 @@ export default async function FaqPage({ params }: Props) {
   const values = {
     shipping: priceInSentence(STANDARD_SHIPPING_CENTS),
     freeFrom: priceInSentence(FREE_SHIPPING_THRESHOLD_CENTS),
+    ...TYPICAL_DELIVERY_WORKDAYS,
+    // Uit dezelfde lijst als het vertrouwensblok bij de bestelknop, zodat de
+    // FAQ nooit een methode noemt die daar niet staat (#43).
+    // "Creditcard" is in de lijst een label; midden in een zin is het een
+    // gewoon woord, en in het Engels twee (`faq.card`).
+    methods: new Intl.ListFormat(locale, { type: "disjunction" }).format(
+      PAYMENT_METHODS.map((method) =>
+        method === "Creditcard" ? t("card") : method,
+      ),
+    ),
   };
 
   const items = GROUPS.flatMap((group) =>

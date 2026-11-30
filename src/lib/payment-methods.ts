@@ -11,6 +11,16 @@
  * namen voor het vertrouwensblok bij de bestelknop
  * (`components/trust-badges.tsx`).
  *
+ * **BEVESTIGD 2026-11-30.** De eigenaar meldt dat Stripe live staat met
+ * precies deze vier, en `pnpm stripe:check` geeft op de live sleutel
+ * `Innen ja` (`charges_enabled`). Apple Pay en Google Pay zijn bij Stripe
+ * geen eigen methode maar een portemonnee óm de kaart: ze verschijnen alleen
+ * op een apparaat en browser die ze ondersteunen, en staan daarom ook niet
+ * in de `payment_method_types` van een sessie. De FAQ zegt dat erbij
+ * (@docs/DECISIONS.md #43).
+ *
+ * Wat hieronder volgt is de geschiedenis van deze lijst.
+ *
  * **NIET GEMETEN — stand 2026-10-09.** Hier stond de uitkomst van
  * `pnpm mollie:check` op het live Mollie-account. Mollie is weg
  * (@docs/DECISIONS.md #30) en het Stripe-account wordt nog geverifieerd, dus
