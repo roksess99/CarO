@@ -26,9 +26,16 @@ export const dynamic = "force-dynamic";
 //
 // GEMETEN 2026-10-11: het warmrondje doet er ~46 s bij — 17 categorieën plus
 // drie homepagerijen en drie categoriebomen, met twee seconden rust ertussen
-// om de limiet van de leverancier met rust te laten. Samen met de prijsmeting
-// (110 s gemeten) zit dat ruim binnen deze 300.
-export const maxDuration = 300;
+// om de limiet van de leverancier met rust te laten.
+//
+// **Van 300 naar 900 op 2026-11-30.** De prijsmeting meet sinds die dag álle
+// categorieën van een actie en niet alleen de eerste (zie prices/snapshot.ts).
+// Een actie op de hele productgroep banden is 61 verzoeken, toebehoren 65;
+// met vier tegelijk is dat ruim drie minuten per familie, en alle drie samen
+// haalt de oude grens niet. Dit getal is overigens een Vercel-afspraak en
+// wordt door `next start` bij de hostingpartij niet afgedwongen — het staat
+// hier als verwachting, niet als slot.
+export const maxDuration = 900;
 
 function tokenMatches(given: string, expected: string): boolean {
   const a = Buffer.from(given);
