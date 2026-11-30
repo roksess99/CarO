@@ -214,7 +214,8 @@
       "zomer": "All summer tyres",
       "allseason": "All all-season tyres"
     },
-    "guideLink": "How do you read your tyre size?"
+    "guideLink": "How do you read your tyre size?",
+    "sizeMissing": "Also choose {fields}. They are printed together on the side of your tyre, for example 205/55 R16."
   },
   "categoryTiles": {
     "title": "Shop by product group"
@@ -249,7 +250,15 @@
     "or": "or",
     "noOptions": "We cannot find anything for this. Go back a step, or search by licence plate.",
     "searchByPlate": "Search by licence plate",
-    "plateHint": "We look your car up at the RDW and show only parts that fit it."
+    "plateHint": "We look your car up at the RDW and show only parts that fit it.",
+    "pickerHint": "No number plate to hand, or looking for another car? Choose make, model and version.",
+    "fallbackPicker": "Choose your car by make and model",
+    "slow": "This is taking longer than usual. Wait a moment, or choose your car by make and model.",
+    "pickMissing": {
+      "make": "Choose the make first.",
+      "model": "Now choose the model.",
+      "type": "Now choose the version: it decides which parts fit."
+    }
   },
   "category": {
     "metaDescriptionParts": "Order {category} for your car. Enter your registration and see straight away which parts fit. Prices include 21% Dutch VAT.",
@@ -395,7 +404,8 @@
     "offersPause": "Pause the slideshow",
     "offersPlay": "Resume the slideshow",
     "offersGoTo": "Show offer {number}",
-    "offersCount": "Offer {number} of {total}"
+    "offersCount": "Offer {number} of {total}",
+    "uspDelivery": "Usually delivered within {min} to {max} working days"
   },
   "homeInfo": {
     "aboutTitle": "Parts, tyres and wheels at {site}",
@@ -414,12 +424,41 @@
     "makesTitle": "Popular car makes",
     "makesIntro": "Choose your make, then model and version, and see which parts fit.",
     "makesAll": "All car makes",
-    "tyreEyebrow": "Tyres",
     "tyreTitle": "Find tyres by size",
-    "tyreIntro": "Choose the size printed on the sidewall of your current tyre, for example 205/55 R16.",
+    "tyreIntro": "Choose the size printed on the sidewall of your current tyre, for example 205/55 R16. Your number plate doesn't tell us which tyres you have, so you enter the size yourself.",
     "offersTitle": "On offer now",
     "offersAll": "All offers",
-    "tyresAll": "All tyres in {size}"
+    "tyresAll": "All tyres in {size}",
+    "faqTitle": "Questions before you order",
+    "faqIntro": "How to find the right part or tyre size, and what shipping and returns cost.",
+    "faqAll": "All frequently asked questions",
+    "brandsTitle": "Parts brands",
+    "brandsIntro": "Search by manufacturer, from brakes to filters.",
+    "howTitle": "How to find the part that fits",
+    "how": {
+      "car": {
+        "title": "Tell us your car",
+        "text": "Enter your Dutch number plate, or choose make, model and version. We look your car up with the RDW and match it to the exact version."
+      },
+      "fit": {
+        "title": "See only what fits",
+        "text": "For parts we only show items that fit that version, with the OE number where the manufacturer provides it. Tyres you choose by the size of your current tyre; for wheels and accessories we search by make and model."
+      },
+      "deliver": {
+        "title": "Order and receive",
+        "text": "The wholesaler delivers straight to your door, usually within {min} to {max} working days. If it gives a delivery date, you see it before you pay. Free shipping from {amount}, all prices include 21% VAT and you have 14 days to change your mind."
+      }
+    },
+    "howCarLink": "Choose your car",
+    "howDeliverLink": "How returns work",
+    "maintenanceTitle": "Servicing and APK",
+    "maintenanceIntro": "Parts by job. Exactly what your car needs replacing is in its service book.",
+    "maintenance": {
+      "small": "Minor service",
+      "large": "Major service",
+      "apk": "Before the APK (Dutch MOT)"
+    },
+    "maintenanceTyres": "Tyres (at least 1.6 mm tread)"
   },
   "partNames": {
     "remschijf": "Brake disc",
@@ -429,7 +468,13 @@
     "schokdemper": "Shock absorber",
     "bougie": "Spark plug",
     "distributieriem": "Timing belt",
-    "accu": "Battery"
+    "accu": "Battery",
+    "motorolie": "Engine oil",
+    "interieurfilter": "Cabin filter",
+    "brandstoffilter": "Fuel filter",
+    "remvloeistof": "Brake fluid",
+    "koelvloeistof": "Coolant",
+    "wisserblad": "Wiper blade"
   },
   "offers": {
     "title": "Offers",
@@ -498,7 +543,8 @@
       "wheelMounting": "Wheel mounting"
     },
     "shippingLine": "Shipping {shipping} — free from {freeFrom}",
-    "guidesTitle": "Help with choosing"
+    "guidesTitle": "Help with choosing",
+    "deliveryTypical": "Usually delivered within {min} to {max} working days."
   },
   "cart": {
     "metaTitle": "Shopping cart — CaroParts",
@@ -703,7 +749,7 @@
   "footer": {
     "termsTitle": "Terms",
     "shippingTitle": "Shipping",
-    "shippingPending": "Final carrier and rates follow at launch.",
+    "shippingPending": "The carrier differs per order. As soon as your parcel is on its way, you get the tracking code by email.",
     "contactTitle": "Contact and company details",
     "vat": "All prices include 21% VAT.",
     "shipping": "Shipping costs are shown before checkout.",
@@ -729,7 +775,10 @@
     "idealWeroAlt": "iDEAL and Wero",
     "reviewsLink": "Reviews",
     "aboutLink": "About CaroParts",
-    "guidesLink": "Guides"
+    "guidesLink": "Guides",
+    "delivery": "Usually delivered within {min} to {max} working days.",
+    "applePayAlt": "Apple Pay",
+    "googlePayAlt": "Google Pay"
   },
   "terms": {
     "title": "Terms and conditions",
@@ -933,7 +982,7 @@
     "q": {
       "shipping": {
         "question": "What does shipping cost?",
-        "answer": "Shipping within the Netherlands costs {shipping}. From {freeFrom} you pay nothing. We ship with PostNL, DHL or DPD; the final carrier will be announced when the shop opens. We aim to deliver within thirty days and will tell you if that is not going to happen — you can then cancel free of charge."
+        "answer": "Shipping within the Netherlands costs {shipping}. From {freeFrom} you pay nothing. The carrier differs per order, for example PostNL, DHL or DPD. As soon as your parcel is on its way, you get the tracking code by email. Your order usually reaches you within {min} to {max} working days; if the wholesaler gives a date, you see it on the item and in your cart. If it takes longer, we will tell you and you can cancel free of charge."
       },
       "vat": {
         "question": "Do prices include VAT?",
@@ -941,7 +990,7 @@
       },
       "payment": {
         "question": "How can I pay?",
-        "answer": "You pay in advance with one of the methods shown at checkout. Your order ships as soon as the payment arrives. Exactly which methods those will be is announced when the shop opens — we would rather show nothing than a payment method that does not work yet."
+        "answer": "You pay in advance through Stripe, with {methods}. Apple Pay and Google Pay only appear on a phone or browser that supports them. You enter your bank and card details on Stripe's payment page; they never reach us. As soon as the payment is in, your order goes to the wholesaler."
       },
       "returns": {
         "question": "Can I return a part?",
@@ -967,7 +1016,8 @@
         "question": "Which tyre size do I need?",
         "answer": "It is printed on the sidewall of your current tyre, for example 205/55 R16: the width in millimetres, the height as a percentage of that width, and the rim diameter in inches. There is no reliable route from a registration number to a tyre size, so you enter it yourself in the tyre size picker."
       }
-    }
+    },
+    "card": "credit card"
   },
   "contact": {
     "metaTitle": "Contact",

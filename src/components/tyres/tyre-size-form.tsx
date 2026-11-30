@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useId, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   TYRE_DIAMETERS,
   TYRE_HEIGHTS,
@@ -55,6 +55,54 @@ export function TyreSizeForm({
   const [width, setWidth] = useState(size ? String(size.width) : "");
   const [height, setHeight] = useState(size ? String(size.height) : "");
   const [diameter, setDiameter] = useState(size ? String(size.diameter) : "");
+  const locale = useLocale();
+  const statusId = useId();
+  // Welke velden nog leeg zijn, als de klant een halve maat verstuurt. Leeg
+  // zolang er niets mis is.
+  const [missing, setMissing] = useState<string[]>([]);
+
+  /**
+   * Een halve maat wordt geweigerd, een lege niet. Alleen een breedte geeft
+   * de maatpagina geen maat om op te zoeken, en dan staat de klant tussen
+   * banden die niet passen zonder te weten waarom. Helemaal leeg is wél een
+   * bestemming: het bandenoverzicht, of met een seizoen de seizoenspagina
+   * (#36). Zonder JavaScript gaat het formulier gewoon door — de maatpagina
+   * negeert een halve maat dan, zoals hij altijd deed.
+   */
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    const values = { breedte: width, hoogte: height, diameter };
+    const empty = Object.entries(values).filter(([, value]) => !value);
+    if (empty.length === 0 || empty.length === 3) return;
+    event.preventDefault();
+    setMissing(empty.map(([name]) => name));
+    event.currentTarget
+      .querySelector<HTMLSelectElement>(`select[name="${empty[0][0]}"]`)
+      ?.focus();
+  }
+
+  const labels: Record<string, string> = {
+    breedte: t("width"),
+    hoogte: t("height"),
+    diameter: t("diameter"),
+  };
+  const missingText =
+    missing.length > 0
+      ? t("sizeMissing", {
+          fields: new Intl.ListFormat(locale, { type: "conjunction" }).format(
+            missing.map((name) => labels[name].toLowerCase()),
+          ),
+        })
+      : "";
+
+  const status = (
+    <p
+      id={statusId}
+      role="status"
+      className={`text-sm text-danger ${missing.length > 0 ? "mt-2" : ""}`}
+    >
+      {missingText}
+    </p>
+  );
 
   // Expliciete achtergrond- en tekstkleur: een select zonder die twee rendert
   // zijn uitklapmenu met browserkleuren (.claude/rules/frontend.md).
@@ -77,8 +125,13 @@ export function TyreSizeForm({
         id={id}
         name={id}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={selectClass}
+        onChange={(event) => {
+          onChange(event.target.value);
+          setMissing((current) => current.filter((name) => name !== id));
+        }}
+        aria-invalid={missing.includes(id) ? true : undefined}
+        aria-describedby={missing.includes(id) ? statusId : undefined}
+        className={`${selectClass} ${missing.includes(id) ? "border-danger" : ""}`}
       >
         <option value="">–</option>
         {options.map((option) => (
@@ -105,6 +158,8 @@ export function TyreSizeForm({
     return (
       <form
         action={action}
+        onSubmit={handleSubmit}
+        noValidate
         className="mt-3 grid grid-cols-3 items-end gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]"
       >
         {field("breedte", t("width"), width, setWidth, TYRE_WIDTHS)}
@@ -116,6 +171,7 @@ export function TyreSizeForm({
         >
           {t("submit")}
         </button>
+        <div className="col-span-3 sm:col-span-4">{status}</div>
       </form>
     );
   }
@@ -130,12 +186,18 @@ export function TyreSizeForm({
         <TyreWall width={width} height={height} diameter={diameter} />
       </div>
 
-      <form action={action} className="mt-4 lg:mt-0">
+      <form
+        action={action}
+        onSubmit={handleSubmit}
+        noValidate
+        className="mt-4 lg:mt-0"
+      >
         <div className="grid grid-cols-3 gap-2 sm:max-w-md">
           {field("breedte", t("width"), width, setWidth, TYRE_WIDTHS)}
           {field("hoogte", t("height"), height, setHeight, TYRE_HEIGHTS)}
           {field("diameter", t("diameter"), diameter, setDiameter, TYRE_DIAMETERS)}
         </div>
+        {status}
 
         {/* Verborgen met display:none, dus de radioknoppen gaan dan niet mee
             in het formulier — en zonder `seizoen` toont de maatpagina alle
@@ -156,7 +218,7 @@ export function TyreSizeForm({
                   defaultChecked={(season ?? "") === value}
                   className="peer sr-only"
                 />
-                <span className="flex h-11 items-center rounded-md border border-border px-4 text-sm font-semibold peer-checked:border-caro-orange peer-checked:bg-caro-orange peer-checked:text-caro-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-caro-orange">
+                <span className="flex h-11 items-center rounded-md border border-border px-4 text-sm font-semibold peer-checked:border-caro-orange peer-checked:bg-caro-orange peer-checked:text-caro-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foreground">
                   {t(`seasons.${value || "all"}`)}
                 </span>
               </label>

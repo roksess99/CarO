@@ -6,6 +6,25 @@ Beeldmateriaal van derden voor het blok "Betaalmethoden" in de footer
 | Bestand | Wat |
 |---|---|
 | `ideal-wero.svg` | iDEAL | Wero-lockup, geel, horizontaal |
+| `apple-pay.svg` | Apple Pay mark, RGB. Gedownload 2026-11-30 van `developer.apple.com/apple-pay/marketing/Apple-Pay-Mark.zip` (bestand `Apple_Pay_Mark_RGB_041619.svg`), onbewerkt |
+| `google-pay.svg` | Google Pay acceptance mark. Gedownload 2026-11-30 van `developers.google.com/static/pay/api/download-assets/Google-Pay-Acceptance.zip` (bestand `google-pay-mark_800.svg`), onbewerkt |
+
+Beide zonder inlog of akkoordverklaring aangeboden op de ontwikkelaarspagina's
+van Apple en Google. Hun regels voor dit gebruik (een overzicht van
+betaalmogelijkheden):
+
+- **Apple** — alleen het geleverde bestand, niet aanpassen of zelf maken;
+  vrije ruimte minstens een kwart van de hoogte; geen gedeelde rand met een
+  ander beeld; liefst op licht, donker mag.
+- **Google** — alleen het geleverde mark, niet aanpassen; even hoog als de
+  andere merken en nooit kleiner; vrije ruimte minstens een halve "G" rondom.
+
+In de footer staan alle drie op `h-12` met `gap-3` (12px) ertussen.
+
+**Kaartmerken (Visa, Mastercard) staan er nog niet.** Mastercard vraagt bij
+het downloaden akkoord met zijn *Artwork Download Agreement*, Visa een
+formulier plus akkoord met zijn *Terms of Use*. Dat akkoord geeft de eigenaar,
+niet de code.
 
 Het beeld staat **zonder tegel of rand** in de footer: het draagt zijn eigen
 gele achtergrond, en een witte kaart erachter maakte er een sticker in een
@@ -28,11 +47,12 @@ merkkit — en van deze ook niet.
 
 ## Welke beelden er horen te staan
 
-De methodes die de winkel noemt staan in `src/lib/payment-methods.ts`. Dat is op
-dit moment een **voornemen en geen meting**: het Stripe-account wordt nog
-geverifieerd.
+De methodes die de winkel noemt staan in `src/lib/payment-methods.ts`: iDEAL,
+creditcard, Apple Pay en Google Pay, **bevestigd 2026-11-30** toen Stripe live
+ging (@docs/DECISIONS.md #43).
 
-Zodra dat rond is, meet je het zo:
+Meten wat er werkelijk aanstaat kan zo — let op: op de live sleutel maakt dit
+een echte (onbetaalde) Checkout-sessie aan:
 
 ```bash
 pnpm stripe:check --create

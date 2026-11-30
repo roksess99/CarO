@@ -4113,6 +4113,11 @@ De bewaartermijn is al beslist: twee jaar na de laatste bestelling.
 | 2026-11-23 | Homepage herschikt naar Autodoc/Winparts, en de productrijen worden aanbiedingen en banden in 205/55 R16 | Onderdelen op het oog ontbraken; de oude rijen toonden wat de leverancier toevallig vooraan had, en op 375px was de pagina 9.300px lang. De kentekenknop stond grijs bij elk eerste bezoek (#36) |
 | 2026-11-23 | Over CaroParts en drie gidsen in plaats van vergelijkingspagina's | Een vergelijking met Autodoc of Winparts verliezen we nu op beoordelingen, en iDEAL staat nog niet aan; uitleg per zoekvraag en een eerlijke over-pagina werken zonder een concurrent te noemen (#37) |
 | 2026-11-01 | De browser krijgt alleen de teksten die hij rendert | GEMETEN: 27% van de HTML was de hele berichtenboom, de maileksten incluis; negentien van de achtendertig namespaces zijn genoeg, en `pnpm messages:check` houdt die lijst eerlijk (#34) |
+| 2026-11-30 | Stripe live: iDEAL, creditcard, Apple Pay en Google Pay | De verificatie is rond en `charges_enabled` staat aan; de FAQ en de documentatie zeiden nog "bij de start van de shop" (#43) |
+| 2026-11-30 | "Meestal binnen 2 tot 3 werkdagen bezorgd" | Opgegeven door de eigenaar; een indicatie naast de datum per artikel, die leidend blijft (#42) |
+| 2026-11-30 | Kentekenzoeker en kiezers: uitweg bij een fout, lokale keuring, halve bandenmaat geweigerd, focusring in inkt | Een fout zei "kies hieronder" zonder knop, een trage lookup bood geen uitweg, en de oranje focusring haalde geen 3:1 (#41) |
+| 2026-11-30 | "Zo werkt het" en "Onderhoud en APK" op de homepage, fabrikanten pas vanaf lg | Nergens stond hoe "past op jouw auto" werkt, en zes onderdeelgroepen stonden niet op de homepage. Modelreeksen en een tweede FAQPage afgeraden (#40) |
+| 2026-11-30 | Kopfont Barlow Condensed, en de homepage opnieuw vormgegeven | Op verzoek van de eigenaar: een eigen letterbeeld in plaats van Inter op alles. Geen kleur erbij, geen kaarten erbij; ritme uit maatlijnen en één surfaceband (#39) |
 | 2026-09-19 | Beoordelingen verschijnen meteen, verbergen alleen met reden | Selectief publiceren is een oneerlijke handelspraktijk; antwoorden werkt beter dan weghalen (#18) |
 
 ---
@@ -4369,3 +4374,269 @@ op een soort onderdeel, en de taakrun van 30 november 01:06 noteerde dan ook
 **En nooit de hele catalogus.** De regel uit #14 blijft staan: we meten
 uitsluitend wat in een actie zit of er binnen 35 dagen in gaat. Geen actie, geen
 meting.
+
+---
+
+## 39. Kopfont en een nieuwe vorm voor de homepage — VASTGESTELD 2026-11-30
+
+De eigenaar vroeg om een homepage "zonder AI-slop": een karaktervol kopfont,
+een duidelijk sectieritme, fabrikanten als ingang en een korte FAQ — en koos
+bij vier vragen zelf: **nieuw kopfont, JSON-LD zoals het is, FAQ zonder
+markering, volledig herontwerp.**
+
+### Barlow Condensed voor h1 en h2
+
+Dat wijkt af van BRAND.md zoals het stond (Inter 700 voor koppen), en daarom
+staat het hier en is BRAND.md bijgewerkt. Barlow, omdat het getekend is naar
+kentekenplaten en verkeersborden: het past bij een winkel die met een
+kenteken begint, en een smalle letter houdt "Auto-onderdelen die op jouw auto
+passen" op twee regels in een paneel van 30rem. Geladen via `next/font`, dus
+zelf gehost — geen derde partij in de browser (@docs/PRIVACY.md).
+
+**Het geldt voor de hele site**, via de basisregel op `h1, h2` in
+`globals.css`. Ook de kleine paneelkoppen die een `<h2>` zijn krijgen het.
+Eyebrows niet: de utility `eyebrow` zet Inter terug, zodat de kolomkoppen in de
+voettekst blijven wat ze waren.
+
+### Wat er op de homepage veranderde
+
+| Was | Nu | Waarom |
+|---|---|---|
+| Kader om bandenmaten + merken | Drie kolommen zonder kader, met fabrikanten erbij | Een kaart om een lijst links is een leeg vlak. Fabrikanten staan bij Autodoc op de homepage; het zijn de acht gemeten merken uit de voettekst, als tekst — een merklogo vraagt toestemming |
+| Eyebrow "Banden" boven "Banden zoeken op maat" | Weg | Een label dat de kop herhaalt is geen informatie |
+| Drie gelijke vinkjes bij de voordelen | Bestelwagen, pijl terug, bon | Drie verschillende beloftes |
+| Familietegels gecentreerd in 56rem | Volle breedte, eigen band in surface, naam in het kopfont | Lijnt uit met de rest; de band markeert het blok zonder kaart |
+| Geen FAQ op de homepage | Vier vragen uit `faq.q` | Zie hieronder |
+
+**De maatlijn** (`ruled` in `globals.css`) staat boven elke sectiekop: een fijne
+liniaal met het nulpunt in oranje, zoals op een technische tekening. Het is het
+enige nieuwe vormelement. Het opvallende ding op de pagina blijft de
+kentekenplaat; alles eromheen is stil.
+
+**Tokens:** `--step-h1`/`--step-h2` (typografische schaal), `rounded-control`,
+`rounded-tile`, `rounded-panel` (afronding volgt de hiërarchie) en de utility
+`snap` voor reacties op een handeling — alleen kleur en rand, nooit schaal.
+`prefers-reduced-motion` zet de duur al op nul via de bestaande basisregel.
+
+### Wat bewust níet veranderde
+
+- **Geen `AutoPartsStore` en geen `SearchAction`.** Het eerste is een
+  LocalBusiness en belooft een winkel om binnen te lopen, met een adres dat
+  bewust niet op de site staat (#37). Het tweede gebruikt Google sinds 2024
+  niet meer, en `/zoeken` staat op noindex.
+- **De FAQ draagt geen `FAQPage`.** Die staat op /veelgestelde-vragen;
+  dezelfde vragen op twee URL's markeren wordt ontraden, en FAQ-resultaten
+  toont Google sinds 2023 alleen voor overheid en zorg. De teksten komen
+  letterlijk uit `faq.q`, zodat er één antwoord blijft.
+- **Geen nieuwe kleur.** Alleen het plaatgeel en -blauw, die er al waren.
+
+### Nagekeken
+
+Typecheck, lint, `messages:check` en een productiebuild op mockdata (geen
+verzoek naar buiten). In de browser op 1536px, licht en donker, NL en EN: één
+`<h1>`, de koppen in volgorde, geen consolefout, JSON-LD ongewijzigd en geen
+`FAQPage` in de HTML.
+
+**Niet gemeten: 375px.** Het Chrome-venster gaat niet smaller dan 1536px en de
+extensie mag niet in een `srcdoc`-frame. Bekend gevolg op mobiel: de pagina
+wordt langer door de fabrikanten (vier rijen van twee) en de FAQ (vier
+dichtgeklapte vragen) — samen naar schatting 500px. Dat is het eerste om na te
+kijken op een telefoon.
+
+### Open
+
+- **Het FAQ-antwoord over verzenden** noemt nog "de definitieve vervoerder
+  maken we bekend bij de start van de shop", en dat staat nu ook op de
+  homepage. De winkel draait sinds 2026-09-10; die zin is achterhaald en hoort
+  in `faq.q.shipping` in beide talen bijgewerkt te worden. Niet zelf gedaan,
+  want welke vervoerder het is weet alleen de eigenaar.
+
+---
+
+## 40. Twee secties erbij en een nieuwe volgorde — VASTGESTELD 2026-11-30
+
+Gevraagd door de eigenaar: welke secties ontbreken, en hoe moet de volgorde.
+Vijf kandidaten bekeken; twee gebouwd, de keuze is van hem.
+
+| Kandidaat | Besluit | Waarom |
+|---|---|---|
+| Zo werkt bestellen op kenteken | **Gebouwd** (`how-it-works.tsx`) | Nergens stond hoe "past op jouw auto" werkt, terwijl dat de twijfel ís. Genummerd omdat het een volgorde is |
+| Onderhoud en APK | **Gebouwd** (`maintenance-links.tsx`) | Een ingang per klus, en zes groepen die niet op de homepage stonden: brandstof-, interieurfilter, motorolie, rem- en koelvloeistof, wisserblad |
+| OE- en passingsblok | Opgegaan in "Zo werkt het" | Twee trustblokken achter elkaar is herhaling |
+| Modelreeksen (Golf, Clio …) | **Afgeraden** | De links gaan naar /mijn-auto, en die staat op noindex en zoekt op naam zonder passingscontrole. Ongemeten modellen botsen bovendien met #36 |
+| FAQ mét `FAQPage` | **Afgeraden**, FAQ blijft zonder | Zie #39. De eigenaar vroeg "wat is beter"; het antwoord bleef: geen rich result voor een webshop sinds 2023, en de markering staat al op /veelgestelde-vragen |
+
+### Drie dingen die in de teksten zitten met reden
+
+- **Geen "gegarandeerd passend".** Dat klopt alleen voor onderdelen, via
+  TecDoc op de uitvoering (#6). Stap 2 zegt erbij dat banden op maat gaan en
+  velgen en toebehoren op merk en model.
+- **"Geeft hij een leverdatum op, dan zie je die vóór je betaalt"** — niet
+  "je ziet de leverdatum": zonder datum van de groothandel staat er niets (#27).
+- **Geen belofte over wat een beurt precies inhoudt.** Dat verschilt per
+  fabrikant; de intro verwijst naar het onderhoudsboekje. De APK-kolom noemt
+  alleen het wettelijke minimum van 1,6 mm profiel.
+
+### De volgorde
+
+```
+Hero                     surface   kenteken · bandenmaat · voordelen
+Populaire onderdelen     wit       fototegels
+Productgroepen           surface   band met beeld
+Zo werkt het             wit       stappenstrook        NIEUW
+Onderhoud en APK         surface   tekstkolommen        NIEUW
+Maten · merken · fabr.   wit       linklijsten
+Beoordelingen, rijen     wit       product
+FAQ                      surface
+Over CaroParts           wit       lopende tekst
+```
+
+Vlak en vorm wisselen allebei: nergens twee gelijke blokken naast elkaar.
+
+**Fabrikanten staan pas vanaf `lg`.** Daar zijn ze de derde kolom; op een
+telefoon waren het vier rijen extra onder twee andere linklijsten, en ze staan
+in de voettekst. Dat houdt de twee nieuwe secties op mobiel ongeveer neutraal
+in lengte. **375px is opnieuw niet gemeten** (zie #39); de pagina zelf is op
+1536px nagekeken, licht en donker, NL en EN.
+
+### Wat de links waard zijn
+
+De onderdeellinks (`?deel=`) staan op disallow en zijn voor de klant (#38).
+Voor Google telt hier de tekst. Wat wél naar een geïndexeerde pagina wijst:
+de gids "Bandenmaat aflezen", /banden en /retour. Alle doelen gaven 200 op
+een productiebuild.
+
+---
+
+## 41. Fouten, wachten en de uitweg in de zoekpanelen — VASTGESTELD 2026-11-30
+
+Gevraagd door de eigenaar: keuzehulp tussen de drie routes, fout- en
+laadtoestanden met een uitweg, mobiele ergonomie en toegankelijkheid. De
+frictie zat vooral in wat er gebeurt als iets níet lukt.
+
+| Was | Nu | Waar |
+|---|---|---|
+| "Kies je auto hieronder op merk en model" — alleen tekst | Een knop die naar de kiezer scrollt en het merkveld focust; valt de merkenlijst weg, dan de kiezer zelf | `vehicle-search.tsx` (`onFallback`), `vehicle-finder.tsx` |
+| Trage lookup: alleen "Zoeken…" | Spinner op de plek van het vergrootglas (staat stil bij reduced motion), na 6 s een melding mét dezelfde uitweg | `vehicle-search.tsx` (`SLOW_MS`) |
+| `AB12` ging naar de server om te horen dat het geen kenteken is | Dezelfde regel (`isValidPlate`) eerst in de browser; de melding verdwijnt zodra je typt; rode ring naast de tekst | `vehicle-search.tsx`, `lib/vehicle/plate.ts` |
+| "Zoek auto" grijs en `disabled`, zonder uitleg | `aria-disabled`; bij een klik zegt hij welke stap ontbreekt | `vehicle-picker.tsx` |
+| Alleen een breedte kiezen gaf een halve zoekopdracht | Half ingevuld wordt geweigerd, met de ontbrekende velden bij naam en de focus op de eerste. **Helemaal leeg mag wél**: dat is het overzicht, of met een seizoen de seizoenspagina (#36) | `tyre-size-form.tsx` |
+| Geen zin over wánneer je merk/model kiest, of waarom banden niet op kenteken gaan | Eén zin onder elke route | `vehicle.pickerHint`, `homeInfo.tyreIntro` |
+
+**Bij een verkeerd getypt kenteken staat er géén uitwegknop.** Dan is
+overtypen de oplossing; de andere route aanbieden zou de klant van de snelste
+weg afhalen.
+
+### Toegankelijkheid
+
+- **De focusring van de plaat en de seizoensknoppen is inkt, niet oranje.**
+  Oranje haalt op wit 2,87:1 en een focusindicator moet 3:1 halen. Zelfde
+  kleur als de globale `:focus-visible`.
+- **De placeholder op de plaat** ging van 45% naar 60% inkt: van ~3:1 naar
+  ~4,8:1 op het geel.
+- Meldingen staan in een `role="status"` en hangen via `aria-describedby` aan
+  het veld of de knop waar ze over gaan. Een fout is nooit alleen kleur.
+- `scrollIntoView` naar de kiezer is alleen "smooth" zonder
+  `prefers-reduced-motion`.
+
+### Mobiel
+
+Plaat 64px, knoppen 48–56px, keuzelijsten 48px en seizoensknoppen 44px
+stonden al goed. De linklijsten bij Onderhoud en APK kregen een ruimer
+tikvlak. 375px is opnieuw niet in de browser gemeten (#39).
+
+### Nagekeken
+
+Productiebuild op mockdata, zonder één verzoek naar buiten. In de browser:
+`AB12` geeft meteen de melding zonder serververzoek, typen haalt hem weg,
+`AB123C` zonder sleutel geeft "tijdelijk niet beschikbaar" mét uitwegknop, de
+knop zet de focus in de kiezer, "Zoek auto" zegt "Kies eerst het merk.", en
+alleen breedte 205 geeft "Kies ook hoogte en diameter." met de focus op
+Hoogte. NL en EN, geen consolefout.
+
+---
+
+## 42. De gebruikelijke levertijd: meestal 2 tot 3 werkdagen — VASTGESTELD 2026-11-30
+
+De eigenaar: *"bezorgen is binnen 2 tot 3 dagen."* Dat stond nergens; de FAQ
+zei nog *"wij streven naar levering binnen dertig dagen"*, en die zin stond
+sinds #39 ook op de homepage.
+
+**Gekozen formulering: "meestal binnen 2 tot 3 werkdagen"**, keuze van de
+eigenaar uit drie. Twee redenen voor "meestal" en "werkdagen":
+
+- **De metingen halen het bovenste getal niet altijd.** In #27 lag de datum
+  van de groothandel 3 à 4 werkdagen na het bestellen. Een harde toezegging
+  geeft de klant bij overschrijding het recht om kosteloos te annuleren.
+- **De datum per artikel blijft leidend** (#27). Waar de groothandel er een
+  opgeeft staat alleen die; de 2 tot 3 werkdagen verschijnen in het koopblok
+  pas als er géén datum is. Twee levertijden naast elkaar laten de klant
+  kiezen welke klopt.
+
+Het getal staat op één plek: `TYPICAL_DELIVERY_WORKDAYS` in
+`lib/shipping.ts`. De teksten krijgen `{min}` en `{max}`.
+
+| Waar | Wat |
+|---|---|
+| Homepage, strook onder de hero | Vierde voordeel, vooraan; de strook is nu 2×2 op tablet en 4 op desktop |
+| Homepage, stap 3 van "Zo werkt het" | In de zin over de groothandel |
+| FAQ-antwoord "Wat kost verzenden?" | Vervangt de dertig dagen; staat ook op de homepage |
+| Koopblok op de productpagina | Alleen als de groothandel geen datum geeft |
+| Voettekst, Voorwaarden | Eigen regel |
+
+**Bewust níet aangepast: de algemene voorwaarden.** Daar staat nog *"wij
+streven naar levering binnen dertig dagen"*. Dat is de wettelijke
+standaardtermijn (art. 7:19a BW) en spreekt "meestal 2 tot 3 werkdagen" niet
+tegen. Een voorwaarde aanscherpen is een juridische keuze van de eigenaar.
+
+**De vervoerder verschilt per bestelling** (de eigenaar, 2026-11-30): er is
+geen vaste. Het FAQ-antwoord zegt dat nu ("bijvoorbeeld PostNL, DHL of DPD"),
+en de regel onder de vervoerderslogo's in de voettekst
+(`footer.shippingPending`) zei nog *"definitieve vervoerder en tarieven volgen
+bij livegang"* — beide in twee talen bijgewerkt. De belofte die ervoor in de
+plaats kwam, track & trace per mail, is wat `/beheer/verzending` doet (#33).
+
+Het FAQ-antwoord over betalen is diezelfde dag bijgewerkt, zie #43.
+
+---
+
+## 43. Stripe is live — VASTGESTELD 2026-11-30
+
+De eigenaar: Stripe is actief, en betalen kan met **Apple Pay, Google Pay,
+iDEAL en creditcard**. Daarmee is het laatste open punt van #30 dicht.
+
+**Nagekeken, alleen lezend:** `pnpm stripe:check` op de live sleutel geeft
+`Innen ja` en `Uitkeren ja` (`charges_enabled`, `payouts_enabled`). Er is
+**geen** `--create` gedraaid: dat maakt een Checkout-sessie aan op het live
+account, en dat is een handeling naar buiten die de eigenaar eerst moet
+goedkeuren. Welke methoden er aanstaan komt dus van de eigenaar en niet uit
+een meting.
+
+**Apple Pay en Google Pay zijn geen eigen methode.** Bij Stripe zijn het
+portemonnees om de kaart heen: ze verschijnen alleen op een apparaat en
+browser die ze ondersteunen, en staan niet in de `payment_method_types` van
+een sessie. Een meting met `--create` laat ze dus ook nooit zien; de FAQ zegt
+erbij waar je ze tegenkomt.
+
+| Waar | Wat |
+|---|---|
+| `lib/payment-methods.ts` | Van "voornemen, niet gemeten" naar bevestigd. Lijst ongewijzigd: hij noemde al precies deze vier |
+| FAQ "Hoe kan ik betalen?" | Noemt de methoden nu, uit diezelfde lijst (`Intl.ListFormat`, "of"), plus dat kaartgegevens nooit bij ons binnenkomen. Weg is "welke methoden dat worden maken we bekend bij de start van de shop" |
+| `docs/STRIPE.md`, CLAUDE.md | Status naar LIVE |
+
+### De logo's in de voettekst — dezelfde dag
+
+**Apple Pay en Google Pay staan er nu naast iDEAL/Wero**, onbewerkt uit de
+kits op de ontwikkelaarspagina's van Apple en Google; die vragen geen inlog en
+geen akkoord. Herkomst en regels per bestand in
+`public/betaalmethodes/LEESMIJ.md`.
+
+**Het Google Pay-bestand draagt zijn eigen vrije ruimte**: de pil vult maar
+54% van de hoogte (GEMETEN met `getBBox`). Op dezelfde `h-12` was hij zichtbaar
+de helft van de andere, en Google eist "niet kleiner dan andere merken". Hij
+staat daarom op 88px met −20px marge, zodat de pil zelf 48px is. Het bestand
+is niet aangeraakt.
+
+**Visa en Mastercard staan er nog niet.** Mastercard vraagt bij het downloaden
+akkoord met zijn *Artwork Download Agreement*, Visa een formulier plus akkoord
+met zijn *Terms of Use*. Dat akkoord is aan de eigenaar.

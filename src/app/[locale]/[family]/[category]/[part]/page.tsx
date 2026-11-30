@@ -36,6 +36,7 @@ import {
 import {
   FREE_SHIPPING_THRESHOLD_CENTS,
   STANDARD_SHIPPING_CENTS,
+  TYPICAL_DELIVERY_WORKDAYS,
 } from "@/lib/shipping";
 import {
   SITE_NAME,  breadcrumbJsonLd,
@@ -398,11 +399,20 @@ export default async function ProductPage({ params }: Props) {
                 opnieuw uit (lib/catalog/delivery.ts). Komt er niets terug, dan
                 staat hier niets; een levertijd die je niet kunt onderbouwen
                 beloof je niet. */}
-            {leverdatum && (
+            {/* Geen datum van de groothandel, dan de gebruikelijke levertijd
+                — met "meestal" erbij, want het is een indicatie en geen
+                datum (#42). Is er wél een datum, dan staat alleen die er:
+                twee levertijden naast elkaar laten de klant kiezen welke
+                klopt. */}
+            {leverdatum ? (
               <p className="mt-2 text-sm">
                 {t("deliveryExpected", {
                   date: formatDeliveryDay(leverdatum, locale),
                 })}
+              </p>
+            ) : (
+              <p className="mt-2 text-sm">
+                {t("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS)}
               </p>
             )}
 

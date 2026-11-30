@@ -4,6 +4,7 @@ import { CompanyDetails } from "@/components/company-details";
 import { Link } from "@/i18n/navigation";
 import { familySlug, PRODUCT_FAMILIES } from "@/lib/catalog/families";
 import { CAR_MAKES, PART_BRANDS, POPULAR_PARTS } from "@/lib/footer-links";
+import { TYPICAL_DELIVERY_WORKDAYS } from "@/lib/shipping";
 
 /**
  * Vervoerders waarmee we verzenden.
@@ -202,7 +203,14 @@ export function SiteFooter() {
                 (@docs/DECISIONS.md #30). Een "Powered by Stripe"-badge komt
                 er pas als het officiële bestand er is — zelf natekenen mag van
                 geen enkele merkkit. */}
-            <ul className="mt-4 space-y-3">
+            {/* Alle drie even hoog (h-12) met 12px ertussen. Dat is wat de
+                merkhouders vragen: Google wil zijn mark niet kleiner dan de
+                andere en een vrije ruimte van een halve "G", Apple een kwart
+                van de hoogte en geen gedeelde rand met een ander beeld.
+                Bestanden onbewerkt uit hun eigen kits (LEESMIJ.md,
+                @docs/DECISIONS.md #43). Kaartmerken staan er nog niet: Visa
+                en Mastercard vragen eerst een akkoord met hun voorwaarden. */}
+            <ul className="mt-4 flex flex-wrap items-center gap-3">
               <li>
                 {/* iDEAL en Wero leveren maar één versie: geel. Die staat
                     goed op beide thema's en mag van hun merkrichtlijnen ook
@@ -213,6 +221,31 @@ export function SiteFooter() {
                   width={480}
                   height={182}
                   className="h-12 w-auto"
+                />
+              </li>
+              <li>
+                <Image
+                  src="/betaalmethodes/apple-pay.svg"
+                  alt={t("applePayAlt")}
+                  width={166}
+                  height={106}
+                  className="h-12 w-auto"
+                />
+              </li>
+              <li>
+                <Image
+                  src="/betaalmethodes/google-pay.svg"
+                  alt={t("googlePayAlt")}
+                  width={1094}
+                  height={742}
+                  // Het bestand van Google draagt zijn eigen vrije ruimte: de
+                  // pil vult maar 54% van de hoogte (GEMETEN met getBBox,
+                  // 400 van 742). Op h-12 was hij zichtbaar de helft van de
+                  // andere, en Google eist "niet kleiner dan andere merken".
+                  // Daarom 88px hoog, zodat de pil zelf 48px is, en -20px
+                  // marge om die ingebouwde rand terug te nemen. Het bestand
+                  // blijft onbewerkt.
+                  className="-m-5 h-22 w-auto max-w-none"
                 />
               </li>
             </ul>
@@ -251,6 +284,7 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-2">
               <li>{t("vat")}</li>
               <li>{t("shipping")}</li>
+              <li>{t("delivery", TYPICAL_DELIVERY_WORKDAYS)}</li>
               <li>{t("withdrawal")}</li>
             </ul>
           </section>

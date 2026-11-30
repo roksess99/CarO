@@ -4,6 +4,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CategoryGrid } from "@/components/home/category-grid";
 import { Hero } from "@/components/home/hero";
 import { HomeAbout } from "@/components/home/home-about";
+import { HomeFaq } from "@/components/home/home-faq";
+import { HowItWorks } from "@/components/home/how-it-works";
+import { MaintenanceLinks } from "@/components/home/maintenance-links";
+import { PartBrands } from "@/components/home/part-brands";
 import { PopularMakes } from "@/components/home/popular-makes";
 import { PopularParts } from "@/components/home/popular-parts";
 import { JsonLd } from "@/components/json-ld";
@@ -111,11 +115,11 @@ function ProductRow({
 }) {
   return (
     <section className="site-container pb-16 md:pb-24">
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h2 className="text-2xl">{title}</h2>
+      <div className="ruled flex flex-wrap items-baseline justify-between gap-4">
+        <h2 className="text-step-h2">{title}</h2>
         <Link
           href={href}
-          className="rounded-md border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-surface"
+          className="snap rounded-control border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-caro-orange hover:bg-surface"
         >
           {linkLabel}
         </Link>
@@ -215,14 +219,36 @@ export default async function HomePage({ params }: Props) {
           zo in de verkeerde volgorde (#36). */}
       <CategoryGrid />
 
-      {/* Bandenmaten en automerken naast elkaar: de twee andere ingangen
-          dan het kenteken, allebei een rij korte links. */}
-      <section className="site-container pb-12 md:pb-16">
-        <div className="grid gap-8 rounded-xl border border-border p-4 sm:p-6 md:p-8 lg:grid-cols-2 lg:gap-12">
-          <PopularTyreSizes />
-          <PopularMakes />
+      {/* Hoe "past op jouw auto" werkt, en daarna onderdelen per klus
+          (@docs/DECISIONS.md #40). Het ritme wisselt zo tussen vorm én vlak:
+          tegels (wit), band met beeld (surface), stappenstrook (wit),
+          tekstkolommen (surface), linklijsten (wit). */}
+      <HowItWorks />
+
+      <MaintenanceLinks />
+
+      {/* De drie andere ingangen dan het kenteken: maat, automerk en
+          fabrikant. Drie kolommen met een maatlijn erboven en een fijne
+          scheidslijn ertussen, geen kader eromheen — het zijn rijen korte
+          links, en een kaart om een lijst links is een leeg vlak (#39).
+          Fabrikanten staan er sinds 2026-11-30 bij, zoals bij Autodoc; het
+          zijn dezelfde gemeten acht als in de voettekst. */}
+      <div className="site-container py-12 md:py-16">
+        <div className="ruled grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-0 lg:divide-x lg:divide-border">
+          <div className="lg:pe-10">
+            <PopularTyreSizes />
+          </div>
+          <div className="lg:px-10">
+            <PopularMakes />
+          </div>
+          {/* Fabrikanten pas vanaf lg: daar staan ze als derde kolom naast
+              de rest. Op een telefoon waren het vier rijen extra onder twee
+              andere linklijsten, en ze staan er al in de voettekst (#40). */}
+          <div className="hidden lg:block lg:ps-10">
+            <PartBrands />
+          </div>
         </div>
-      </section>
+      </div>
 
       {/* Zonder beoordelingen rendert dit niets, dus geen plaatshouder: een
           strook die "nog geen beoordelingen" zegt verkoopt niets. */}
@@ -233,6 +259,10 @@ export default async function HomePage({ params }: Props) {
       <Suspense fallback={<RowsFallback />}>
         <HomeRows locale={locale} />
       </Suspense>
+
+      {/* Vier vragen van de FAQ-pagina, als gewone tekst en zonder
+          FAQPage-markering: die staat op /veelgestelde-vragen (#39). */}
+      <HomeFaq locale={locale} />
 
       <HomeAbout />
     </>

@@ -33,11 +33,11 @@ export async function PopularParts() {
 
   return (
     <section className="site-container pt-12 md:pt-16">
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h2 className="text-2xl md:text-3xl">{t("partsTitle")}</h2>
+      <div className="ruled flex flex-wrap items-baseline justify-between gap-4">
+        <h2 className="text-step-h2">{t("partsTitle")}</h2>
         <Link
           href="/my-car"
-          className="text-sm font-semibold underline decoration-caro-orange decoration-2 underline-offset-4"
+          className="snap text-sm font-semibold underline decoration-caro-orange decoration-2 underline-offset-4"
         >
           {t("partsByCar")}
         </Link>
@@ -68,7 +68,7 @@ export async function PopularParts() {
                 // onderdelenpagina (`group-list.tsx`, compact): het zijn
                 // dezelfde onderdelen in dezelfde rol, dus ze horen er
                 // hetzelfde uit te zien.
-                className="group flex h-full flex-col items-center gap-2 rounded-lg border border-caro-orange/40 bg-background px-1 py-2 text-center transition-colors hover:border-caro-orange hover:bg-surface sm:gap-3 sm:p-4"
+                className="group snap flex h-full flex-col items-center gap-2 rounded-tile border border-caro-orange/40 bg-background px-1 py-2 text-center hover:border-caro-orange hover:bg-surface sm:gap-3 sm:p-4"
               >
                 {photo && (
                   <Image

@@ -27,28 +27,45 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
     // Vier families passen niet vullend in zes kolommen; die lieten de rij
     // links uitlijnen met een gat ernaast. Kolommen volgen het aantal tegels,
     // met een maximumbreedte zodat ze gecentreerd staan.
-    <ul className="mx-auto grid max-w-4xl grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    // Vier families, dus vier kolommen vanaf md en twee op een telefoon. Over
+    // de volle breedte en links uitgelijnd, net als de rest van de pagina:
+    // gecentreerd in 56rem stonden ze als een eiland naast een links
+    // uitgelijnde kop (#39).
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
       {tiles.map((tile) => (
         <li key={tile.family}>
           <Link
             href={{ pathname: "/[family]", params: { family: tile.slug } }}
-            className="group flex h-full w-full flex-col overflow-hidden rounded-lg border border-border bg-background text-start transition-colors hover:border-caro-orange"
+            className="group snap flex h-full w-full flex-col overflow-hidden rounded-tile border border-border bg-background text-start hover:border-caro-orange"
           >
-            <span className="relative block aspect-square overflow-hidden bg-surface">
+            <span className="relative block aspect-4/3 overflow-hidden bg-surface">
               <Image
                 src={tile.image}
                 alt=""
                 fill
-                sizes="(min-width: 1024px) 12rem, (min-width: 640px) 30vw, 45vw"
+                sizes="(min-width: 1280px) 19rem, (min-width: 768px) 24vw, 46vw"
                 className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
             </span>
-            <span className="flex flex-1 flex-col items-center gap-2 px-2 py-3 text-center">
-              <span
+            {/* De naam in het kopfont, met een oranje streep die bij hover
+                uitloopt: de enige beweging op de tegel, en hij antwoordt op
+                de muis in plaats van uit zichzelf te bewegen. */}
+            <span className="flex flex-1 items-center justify-between gap-2 border-t-2 border-caro-orange/0 px-3 py-3 group-hover:border-caro-orange md:px-4">
+              <span className="font-display text-xl font-semibold md:text-2xl">
+                {tile.label}
+              </span>
+              <svg
                 aria-hidden="true"
-                className="size-1.5 rounded-full bg-caro-orange/60"
-              />
-              <span className="text-sm font-semibold">{tile.label}</span>
+                viewBox="0 0 24 24"
+                className="size-5 shrink-0 text-muted group-hover:text-foreground"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
             </span>
           </Link>
         </li>
