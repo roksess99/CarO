@@ -3,8 +3,13 @@ import { categoryOptions } from "@/lib/admin/catalog-options";
 import { partKindName } from "@/lib/admin/part-kinds";
 import { requirePermission } from "@/lib/admin/session";
 import { listRules } from "@/lib/discounts/rules";
-import { historySize, jobIsLate, lastJobRun } from "@/lib/prices/history";
-import { PRICE_JOB } from "@/lib/prices/snapshot";
+import {
+  dayKey,
+  historySize,
+  jobIsLate,
+  lastJobRun,
+} from "@/lib/prices/history";
+import { PLAN_AHEAD_DAYS, PRICE_JOB } from "@/lib/prices/snapshot";
 import { PriceClock } from "./price-clock";
 import { RuleForm } from "./rule-form";
 import { StopButton } from "./stop-button";
@@ -112,7 +117,13 @@ export default async function KortingenPage() {
 
       <section className="mt-8 rounded-lg border border-border bg-background p-6">
         <h2 className="mb-4 text-base font-semibold">Nieuwe actie</h2>
-        <RuleForm categories={categories} />
+        <RuleForm
+          categories={categories}
+          planAheadDays={PLAN_AHEAD_DAYS}
+          // Eén klok voor de datumvelden en voor het meetwerk eronder, zodat
+          // server en browser dezelfde dag renderen (zie `dayFrom`).
+          todayIso={dayKey(new Date())}
+        />
       </section>
 
       <section className="mt-10">

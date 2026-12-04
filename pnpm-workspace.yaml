@@ -32,30 +32,45 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
 
+# Uitzonderingen op een wachttijd voor verse versies. `pnpm config get
+# minimumReleaseAge` geeft hier `undefined`, dus deze lijst doet op dit moment
+# niets; hij staat er voor een omgeving waar die wachttijd wél aanstaat. Zet
+# bij een Next-opwaardering het nieuwe nummer erin, anders weigert zo'n
+# omgeving precies de pakketten die je net nodig hebt.
 minimumReleaseAgeExclude:
-  - '@next/env@16.3.8'
-  - '@next/swc-darwin-arm64@16.3.8'
-  - '@next/swc-darwin-x64@16.3.8'
-  - '@next/swc-linux-arm64-gnu@16.3.8'
-  - '@next/swc-linux-arm64-musl@16.3.8'
-  - '@next/swc-linux-x64-gnu@16.3.8'
-  - '@next/swc-linux-x64-musl@16.3.8'
-  - '@next/swc-win32-arm64-msvc@16.3.8'
-  - '@next/swc-win32-x64-msvc@16.3.8'
-  - next@16.3.8
-  - '@next/eslint-plugin-next@16.3.8'
-  - eslint-config-next@16.3.8
+  - '@next/env@16.4.6'
+  - '@next/swc-darwin-arm64@16.4.6'
+  - '@next/swc-darwin-x64@16.4.6'
+  - '@next/swc-linux-arm64-gnu@16.4.6'
+  - '@next/swc-linux-arm64-musl@16.4.6'
+  - '@next/swc-linux-x64-gnu@16.4.6'
+  - '@next/swc-linux-x64-musl@16.4.6'
+  - '@next/swc-win32-arm64-msvc@16.4.6'
+  - '@next/swc-win32-x64-msvc@16.4.6'
+  - next@16.4.6
+  - '@next/eslint-plugin-next@16.4.6'
+  - eslint-config-next@16.4.6
 
 # Kwetsbaarheden in pakketten die wij niet zelf kiezen.
 #
-# Deze vier zitten diep in de boom — onder `next` en onder `eslint` — en zijn
-# dus niet met `pnpm add` te verhelpen. Een override dwingt de gerepareerde
-# versie af binnen hetzelfde hoofdnummer, dus zonder breuk. De aanleiding is
-# de scan van Hostinger, 2026-10-01 (@docs/DECISIONS.md #23).
+# Deze zitten diep in de boom — onder `next` en onder `eslint` — en zijn dus
+# niet met `pnpm add` te verhelpen. Een override dwingt de gerepareerde versie
+# af binnen hetzelfde hoofdnummer, dus zonder breuk. De aanleiding is de scan
+# van Hostinger, 2026-10-01 (@docs/DECISIONS.md #23) en opnieuw 2026-12-04
+# (@docs/DECISIONS.md #46).
 #
 # Haal een regel hier weg zodra de tussenliggende afhankelijkheid zelf
 # bijgewerkt is; `pnpm audit` zegt dan nog steeds niets, en één laag minder
 # eigen ingrepen is er één.
+#
+# **En let op hoe je dat toetst.** Bij de opwaardering naar Next 16.4.6 zijn de
+# vier regels van 2026-10-01 weggehaald en bleef `pnpm audit` schoon — maar dat
+# bewees niets. De lockfile hield de al opgeloste versies vast (brace-expansion
+# 1.1.21, js-yaml 4.3.2, nanoid 3.3.19: precies wat de overrides afdwongen),
+# dus pnpm hoefde niets opnieuw te bepalen en de audit was schoon *dóór* de
+# overrides. Ze staan daarom terug. Wil je dit echt nakijken, dan moet de
+# resolutie opnieuw: de regels weg, de betreffende entries uit `pnpm-lock.yaml`
+# weg, en dán installeren en auditen.
 overrides:
   # Stapeloverloop bij diep geneste accolades in een glob-patroon (DoS)
   brace-expansion@1: ^1.1.21
@@ -64,3 +79,24 @@ overrides:
   js-yaml@4: ^4.3.2
   # Voorspelbare id's; zit onder postcss, dat onder next hangt
   nanoid@3: ^3.3.19
+  # 2026-12-04, de tweede scan:
+  #
+  # Commando- en argument-injectie op **Windows** bij het starten van een
+  # .cmd/.bat (CVE-2026-137199 kritiek, CVE-2026-137198 hoog). Raakt elke
+  # cmd-shim in `node_modules/.bin`, dus het bouwen en linten op een
+  # Windows-machine — de productieserver van Hostinger draait Linux en is
+  # niet kwetsbaar. Hier wordt wél op Windows ontwikkeld.
+  cross-spawn@7: ^7.1.0
+  # Twee DoS'en in `parse()`: onbegrensde recursie via de JSON-reviver, en een
+  # onafgevangen TypeError op een `null` in de invoer. Zit onder eslint, dus
+  # alleen bij het linten — niet in de winkel.
+  flatted@3: ^3.5.0
+  # Vastlopende event-loop op een enorme `offset.line` in een source-map. Zit
+  # onder postcss en dus onder Tailwind: bouwtijd, niet de winkel.
+  source-map-js@1: ^1.2.2
+  # LET OP: dit is de enige override die een **hoofdnummer** overslaat (10 naar
+  # 11), en dat is tegen de regel hierboven. Er is geen reparatie in de
+  # 10-reeks: `minimatch.escape()` is pas vanaf 11.0.8 goed. Het pakket zit
+  # hier alleen onder `@typescript-eslint` en draait dus nooit in de winkel —
+  # valt `pnpm lint` erop om, dan is deze regel het eerste om weg te halen.
+  minimatch@10: ^11.0.8

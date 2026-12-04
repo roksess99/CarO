@@ -168,6 +168,36 @@ export async function claimJob(
   return result.affectedRows === 1;
 }
 
+/**
+ * Tussenstand wegschrijven: alleen `detail_json`, niet `finished_at`.
+ *
+ * **Waarom dit bestaat.** `finishJob` is alles-of-niets en staat aan het eind
+ * van de ronde. GEMETEN 1 t/m 4 december 2026: vier nachten achter elkaar
+ * stond er in `job_runs` een `prices`-rij met een `started_at` en verder
+ * **niets** — geen eindtijd, geen detail, geen foutregel. De ronde haalde dus
+ * elke nacht de hele bandencatalogus bij de leverancier op (62 verzoeken,
+ * 30.166 artikelen, ruim een kwartier) en liet geen enkel spoor na, ook niet
+ * van hoe ver hij kwam. Bij een leverancier die per opgevraagd artikel
+ * afrekent is dat de duurste soort stilte die er is.
+ *
+ * Een rij die alleen een starttijd draagt zegt niets; een rij die zegt "3 van
+ * 6 categorieën, 14.000 artikelen" wijst de volgende ochtend aan waar het
+ * omviel. Vandaar na élke categorie een tussenstand.
+ *
+ * Laat `finished_at` dus met opzet leeg: dát veld is het verschil tussen een
+ * ronde die klaar is en een ronde die nog loopt of is afgekapt.
+ */
+export async function markJobProgress(
+  name: string,
+  detail: unknown,
+  on: Date = new Date(),
+): Promise<void> {
+  await execute(
+    `UPDATE job_runs SET detail_json = ? WHERE name = ? AND ran_on = ?`,
+    [JSON.stringify(detail), name, dayKey(on)],
+  );
+}
+
 export async function finishJob(
   name: string,
   detail: unknown,

@@ -4275,7 +4275,12 @@ en zelf rangschikken kost megabytes per zoekopdracht) en is niet gevraagd.
 
 ---
 
-## 39. Een actie op een productgroep meet die hele productgroep — VASTGESTELD 2026-11-30
+## 44. Een actie op een productgroep meet die hele productgroep — VASTGESTELD 2026-11-30
+
+**Dit hoofdstuk stond tot 2026-12-04 als #39 genummerd, en dat nummer was al
+bezet** (door "Kopfont en een nieuwe vorm voor de homepage", hieronder). Een
+verwijzing naar #39 wees dus naar twee verschillende dingen. Hernummerd naar
+44; alleen `CLAUDE.md` verwees ernaar en dat is meegegaan.
 
 De eigenaar zette een geplande actie van 10% op banden klaar om de
 doorgestreepte van-prijs aan de praat te krijgen, en vroeg daarna of de meting
@@ -4640,3 +4645,234 @@ is niet aangeraakt.
 **Visa en Mastercard staan er nog niet.** Mastercard vraagt bij het downloaden
 akkoord met zijn *Artwork Download Agreement*, Visa een formulier plus akkoord
 met zijn *Terms of Use*. Dat akkoord is aan de eigenaar.
+
+---
+
+## 45. De prijsmeting kostte geld en leverde niets — GEVONDEN 2026-12-04
+
+De eigenaar meldde dat de groothandel **€ 10 extra op 3 december en € 5 op
+4 december** in rekening bracht voor API-gebruik, en vroeg of de cron-taak bij
+de hostingpartij daar iets mee te maken had.
+
+**De cron-taak niet. De prijsmeting wel, en erger dan alleen de rekening.**
+
+### Wat er in `job_runs` stond
+
+| dag | `prices` gestart | `finished_at` | `detail_json` |
+|---|---|---|---|
+| 1 dec | 00:14:27 | **leeg** | **null** |
+| 2 dec | 00:01:10 | **leeg** | **null** |
+| 3 dec | 00:21:57 | **leeg** | **null** |
+| 4 dec | 00:12:21 | **leeg** | **null** |
+
+En in `price_history` stond precies één dag: 30 november. **Vier nachten
+achter elkaar haalde de meting de hele bandencatalogus bij de groothandel op —
+62 verzoeken, 30.166 artikelen, ruim een kwartier — en schreef nul regels
+weg.** Geen eindtijd, geen detail, geen foutregel: alleen een starttijd.
+
+Dat kon doordat `claimJob` vooraan de ronde staat en `recordPrices` plus
+`finishJob` helemáál aan het eind. Alles-of-niets, en het werd niets. Het
+risico stond als bekend genoteerd in #44 ("een afgebroken ronde laat geen data
+en geen spoor na") en het heeft zich binnen één dag voorgedaan.
+
+**Waarom hij omvalt staat nog open.** Er is geen foutregel, en dat past bij een
+proces dat van buiten wordt afgekapt — gedeelde hosting, en de ronde duurt
+zeventien minuten met op het hoogtepunt 30.166 `Part`-objecten in het geheugen
+(mét specs, foto-URL's en aanbiedingen). De wijziging hieronder haalt die berg
+weg én laat een spoor achter, dus de volgende ronde wijst zelf aan waar hij
+valt. Eerst meten, dan de oorzaak.
+
+### Waarom het niet de cron-taak was
+
+Drie dingen kunnen de meting starten (#14), en ze claimen allemaal dezelfde dag
+in `job_runs`. Loopt een cron-taak elk uur, dan doet de eerste het werk en
+krijgen de overige 23 "overgeslagen": **nul verzoeken**. En de starttijden
+hierboven — 00:01, 00:12, 00:14, 00:21 — schuiven, terwijl een cron elke dag op
+dezelfde minuut vuurt. Dat schuiven is `FIRST_TICK_MS` in
+`lib/prices/clock.ts`: vijf minuten na het opstarten van het proces.
+
+### Wat de rekening verklaart
+
+Regel 25 was een geplande actie van 10% op de productgroep **banden**,
+1 t/m 14 januari, aangezet op 29 november om de van-prijs op gang te brengen.
+Scope `family` betekent álle bandencategorieën, en `PLAN_AHEAD_DAYS` (35) zet
+de meting al vanaf **27 november** aan. Dus 30.166 artikelen per nacht, tot
+14 januari — zo'n 1,4 miljoen opgevraagde artikelen.
+
+Daar kwam 30 november bovenop: **acht handmatige rondes** in `audit_log`, samen
+114.473 artikelen in 247 verzoeken, tijdens het zoeken naar de paginalus-fout
+van #44. Factureert de groothandel met een dag of twee vertraging, dan is dat
+de € 10; de € 5 is dan één nacht.
+
+**Een verzoek is niet hetzelfde als een rekening**, en die les zit in de tabel
+in `snapshot.ts`: 62 verzoeken leest als niets. Het getal dat geld kost zijn de
+**artikelen** erachter. De tabel staat er omdat de leverancier 100 verzoeken
+per minuut toestaat — een limiet, geen tarief — en dat onderscheid was nergens
+opgeschreven.
+
+### Wat er is veranderd
+
+1. **Elke pagina gaat meteen de database in** (`writePage` in `snapshot.ts`).
+   Dat kan zonder slag om de arm: `recordPrices` is een upsert en gebruikt
+   intern dezelfde blokken van 500 als `PAGE_SIZE`, dus een pagina is precies
+   één INSERT. Een afgebroken ronde levert nu een halve meting op in plaats van
+   niets, en het geheugen gaat van 30.166 artikelen naar 500 tegelijk. Wat
+   blijft is een `Set` met alleen de id's — nodig omdat `parts` unieke
+   artikelen moet tellen en twee acties elkaar kunnen overlappen.
+2. **Een tussenstand per categorie** (`markJobProgress` in `history.ts`):
+   alleen `detail_json`, niet `finished_at`. Een rij met alleen een starttijd
+   zegt niets; "3 van 6 categorieën, 14.000 artikelen" wijst de volgende
+   ochtend aan waar het omviel. Bewust stil bij `force: true` — die ronde heeft
+   de dag niet geclaimd en mag de rij van de nachtelijke niet overschrijven.
+3. **Het formulier zegt vooraf wat een actie kost** (`lib/prices/measure-cost.ts`,
+   `beheer/kortingen/rule-form.tsx`): artikelen per nacht × nachten, met de
+   eerste meetnacht erbij. Alleen bij scope `family` — per categorie loopt het
+   van 1.573 (Auto / SUV) tot 11.485 (Transporter) en één getal zou daar een
+   verkeerde zekerheid geven. **Geen euro's**: wat de groothandel per artikel
+   rekent staat in zijn contract en niet in deze winkel, en een verzonnen
+   tarief is erger dan geen tarief.
+
+Dat bestand praat met niets — geen database, geen provider. Het formulier is
+een clientcomponent, en `snapshot.ts` importeren zou de MySQL-driver de
+browserbundel in trekken (#17, twee keer eerder gebeurd).
+
+### Wat er niet in zit
+
+- **Minder vaak meten kan niet.** `MIN_DAYS_MEASURED` is 25 van 30, dus er
+  mogen hoogstens vijf nachten in het venster ontbreken.
+- **Alleen bij een prijswijziging wegschrijven** scheelt databaserijen, geen
+  verzoeken bij de groothandel. Lost dit niet op.
+- **Een scherpere scope is een winkelkeuze, geen code.** Een actie op de hele
+  productgroep *moet* de hele productgroep meten — anders klopt de van-prijs
+  op een deel van de artikelen niet, en dat is precies waar het Besluit
+  prijsaanduiding producten over gaat (#44). Wil je de rekening kleiner, dan
+  wordt de actie kleiner. Daarom staat het getal nu in het formulier.
+
+### Wat nog open staat
+
+- **Waarop de groothandel precies afrekent** — per aanroep, per artikel of per
+  megabyte. Dat is bij hen opgevraagd en het bepaalt of "minder vaak" of
+  "minder breed" de juiste knop is.
+- **Het warmrondje is tien keer zo groot als de meting en staat hier buiten.**
+  `warmCatalog()` draait elk uur terwijl `PARTS_REVALIDATE` op 300 seconden
+  staat, dus élke ronde is zo'n 30 **echte** aanroepen: ~720 per dag tegen de
+  62 van de meting. Het commentaar in `warm.ts` gaat ervan uit dat een tweede
+  ronde "bijna gratis" is omdat alles al in de cache staat, en dat klopt niet
+  bij een cachetijd die korter is dan de tik. Dit loopt al weken en verklaart
+  dus geen nieuwe kostenpost, maar rekent de groothandel per aanroep af, dan is
+  dít de grote post. Minder vaak warmen betekent dat een bezoeker af en toe
+  zeven seconden wacht (#32), dus het is een afweging en geen schoonmaak.
+
+---
+
+## 46. De tweede scan van Hostinger: achttien, niet acht — OPGELOST 2026-12-04
+
+Hostinger meldde acht kwetsbaarheden, drie kritiek. `pnpm audit` gaf er
+**achttien**, en dat verschil is de les van dit hoofdstuk: de lijst van de
+hostingpartij is een deelverzameling, dus draai altijd ook de audit zelf. Twee
+dingen stonden er niet in:
+
+- **Next moet naar ≥ 16.4.5, niet 16.4.1.** Op 16.4.1 t/m 16.4.4 staan nog zes
+  meldingen, waaronder een cachelek tussen gebruikers en een HttpOnly-cookie
+  die via een interne respons uitlekt. Had ik de aanbevolen 16.4.1 genomen, dan
+  was de helft blijven staan.
+- **nodemailer** had er drie (adresparser), geen van alle gemeld.
+
+Omgekeerd raakte één van de **kritieke** meldingen ons helemaal niet: de RCE in
+`use cache`-functies die meerdere typed arrays teruggeven. `use cache` staat
+nergens in deze codebase. Een scanner leest versienummers, niet of het codepad
+bestaat — dat scheidt "moet vandaag" van "moet". (Toch bijgewerkt; het
+advisory zegt zelf dat je ook zonder zo'n functie moet opwaarderen.)
+
+### Wat de winkel raakte en wat alleen het gereedschap
+
+| Pakket | Van → naar | Raakt |
+|---|---|---|
+| `next` | 16.3.8 → **16.4.6** | **de winkel**: RCE in de beeldoptimalisatie (AVIF staat vooraan in `next.config.ts`), DoS op Server Actions, cachelekken |
+| `mysql2` | 3.24.4 → **3.26.1** | **de winkel**, voorwaardelijk — zie hieronder |
+| `zod` | 4.4.3 → **4.6.7** | **de winkel**: geheugenuitputting op een grote array zonder lengtegrens, en wij valideren elk leveranciersantwoord met 23 `z.array()`'s zonder `.max()` |
+| `nodemailer` | 10.0.13 → **10.6.3** | **de winkel**: adresparser |
+| `cross-spawn` | 7.0.6 → **7.1.2** (override) | alleen de **ontwikkelmachine**: commando-injectie via `.cmd`-shims, uitsluitend op **Windows**. De server van Hostinger draait Linux |
+| `flatted` | 3.4.4 → **3.5.1** (override) | alleen `pnpm lint` |
+| `source-map-js` | 1.2.1 → **1.3.0** (override) | alleen de bouwstap (onder postcss, dus Tailwind) |
+| `minimatch` | 10.2.6 → **11.0.10** (override) | alleen `pnpm lint` |
+
+**`sharp` stond al op 0.35.5** en haalde daarmee de eis uit de
+beeldoptimalisatie-melding; daar hoefde niets.
+
+**De mysql2-melding is de enige die écht geld of gegevens kon kosten**, en hij
+vuurt alleen als de server in `NO_BACKSLASH_ESCAPES` staat: dan escapet de
+client `'` als `\'`, leest de server die backslash letterlijk, en breekt de
+waarde uit zijn string — óók via het `WHERE x = ?` dat iedereen als veilig
+beschouwt. GEMETEN 2026-12-04 op de productiedatabase (MariaDB 11.8.9):
+
+```
+global : NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+session: IGNORE_SPACE,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+```
+
+Die modus staat er dus **niet**, en de injectie kon hier niet. Dat is geen
+reden om te wachten: het is een instelling van de hostingpartij, niet van ons,
+en hij kan bij een serverwijziging zomaar aanstaan.
+
+### Eén override slaat een hoofdnummer over
+
+De regel uit #23 is dat een override binnen hetzelfde hoofdnummer blijft, zodat
+hij niets kan breken. `minimatch` wijkt af: `minimatch.escape()` is pas vanaf
+**11.0.8** goed en er is geen reparatie in de 10-reeks. Dat mag hier omdat het
+pakket alleen onder `@typescript-eslint` hangt en dus nooit in de winkel
+draait. `pnpm lint` is erna groen, dus de sprong houdt. Valt lint er ooit op
+om, dan is die regel het eerste om weg te halen.
+
+### De hercontrole van de oude overrides was ongeldig
+
+#23 schrijft voor dat je bij een opwaardering van `next` of `eslint` nakijkt of
+de bestaande overrides nog nodig zijn. Dat is gedaan: de vier regels van
+2026-10-01 eruit, installeren, auditen — **nul kwetsbaarheden**. En dat bewees
+niets.
+
+De lockfile hield de al opgeloste versies vast: brace-expansion 1.1.21,
+js-yaml 4.3.2, nanoid 3.3.19 — precies de versies die de overrides afdwongen.
+pnpm hoefde dus niets opnieuw te bepalen en de audit was schoon *dóór* de
+overrides. Ze staan terug, met de juiste toetsmethode erbij in
+`pnpm-workspace.yaml`: de regels weg én de entries uit `pnpm-lock.yaml` weg, en
+dán opnieuw installeren.
+
+**Een schone audit na een wijziging is geen bewijs dat de wijziging veilig
+was.** Je moet weten wat er ondertussen níet opnieuw bepaald is.
+
+### Hoe het nagekeken is — zonder één verzoek bij de groothandel
+
+Dat laatste is sinds #45 geen detail meer: een volledige `pnpm build` rendert
+pagina's voor en bélt daarbij de leverancier, en die rekent per opgevraagd
+artikel af. #23 gebruikte daarvoor
+`next build --webpack --experimental-build-mode compile`, die geen pagina's
+ophaalt — maar die slaat dus ook het voorrenderen over, en juist daar struikelt
+een frameworkopwaardering.
+
+**Het kan allebei.** Een `.env.local` met de twee lege leveranciertokens zet
+`getCatalogProvider()` op de mock (`Boolean(process.env.TYRE24_API_TOKEN)`) en
+laat `wearparts.ts` gooien vóór het verzoek, dus een vólledige build op
+mockdata doet nul aanroepen bij Alzura. Dat bestand staat in `.gitignore` en is
+na de build weer weggehaald.
+
+| Controle | Uitkomst |
+|---|---|
+| `pnpm audit` | **18 → 0** (was 11 moderate, 4 high, 3 critical) |
+| `pnpm typecheck` | ✓ |
+| `pnpm lint` | ✓ — dus de minimatch-sprong houdt |
+| `pnpm messages:check` | ✓ 19 van 19 |
+| `pnpm build` (mockdata) | ✓ 53 pagina's voorgerenderd, geen waarschuwing |
+
+Geen upgrade-gids nodig: er is geen `version-16.md` bij de Next-documentatie en
+16.3 → 16.4 blijft binnen dezelfde hoofdversie.
+
+### Wat open blijft
+
+- **eslint 9.39.5 meldt zich als niet meer ondersteund** (`[WARN] deprecated
+  eslint@9.39.5`). Dat is geen kwetsbaarheid en `eslint-config-next` bepaalt
+  hier de pas, dus het is een eigen afweging en geen onderdeel van deze ronde.
+- **pnpm zelf staat op 11.20.0 en meldt 12.26.0.** Niet aangeraakt: pnpm leest
+  `nodeLinker: hoisted` uit `pnpm-workspace.yaml` en die werking is precies wat
+  de deploy bij Hostinger overeind houdt. Een hoofdversie van de
+  pakketbeheerder wisselen hoort niet in een veiligheidsronde.
