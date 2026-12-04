@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import type { CategoryOptions } from "@/lib/admin/catalog-options";
 import { PART_KINDS } from "@/lib/admin/part-kinds";
 import type { ProductFamily } from "@/lib/catalog/families";
+import { measureCost } from "@/lib/prices/measure-cost";
 import { addRule, type RuleResult } from "./actions";
 
 const labelClass = "mb-1 block text-sm font-medium";
@@ -18,14 +19,42 @@ const FAMILIES: ReadonlyArray<{ value: ProductFamily; label: string }> = [
   { value: "toebehoren", label: "Toebehoren" },
 ];
 
-/** Vandaag en over een week, als voorzet voor de datumvelden */
-function today(offsetDays = 0): string {
-  const date = new Date();
+/**
+ * Een voorzet voor de datumvelden, gerekend vanaf de dag die de **server**
+ * meegeeft.
+ *
+ * Hier stond `new Date()`. Dat draait twee keer — op de server bij het
+ * renderen en in de browser bij het hydrateren — en de uitkomst hoeft niet
+ * gelijk te zijn: rond middernacht niet, en bij een afwijkende tijdzone op het
+ * apparaat ook niet. Dan staat er in de HTML een andere datum dan React
+ * verwacht, en dat is precies het soort stille mismatch dat in deze console al
+ * eens als React-fout 418 voorbijkwam. Eén datum, van één klok.
+ */
+function dayFrom(iso: string, offsetDays = 0): string {
+  const date = new Date(`${iso}T00:00:00`);
   date.setDate(date.getDate() + offsetDays);
-  return date.toISOString().slice(0, 10);
+  // Lokale velden, niet `toISOString()`: die zet om naar UTC en schuift in de
+  // zomer een dag terug.
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function RuleForm({ categories }: { categories: CategoryOptions }) {
+const amount = new Intl.NumberFormat("nl-NL");
+const nightFormat = new Intl.DateTimeFormat("nl-NL", {
+  day: "numeric",
+  month: "long",
+});
+
+export function RuleForm({
+  categories,
+  planAheadDays,
+  todayIso,
+}: {
+  categories: CategoryOptions;
+  planAheadDays: number;
+  /** De dag van de server, als `jjjj-mm-dd` — zie `dayFrom` */
+  todayIso: string;
+}) {
   const [state, action, pending] = useActionState<RuleResult, FormData>(
     addRule,
     undefined,
@@ -39,8 +68,8 @@ export function RuleForm({ categories }: { categories: CategoryOptions }) {
   const [label, setLabel] = useState("");
   const [target, setTarget] = useState("");
   const [percent, setPercent] = useState("10");
-  const [startsAt, setStartsAt] = useState(today());
-  const [endsAt, setEndsAt] = useState(today(7));
+  const [startsAt, setStartsAt] = useState(dayFrom(todayIso));
+  const [endsAt, setEndsAt] = useState(dayFrom(todayIso, 7));
 
   const options = categories[family];
   // Bij een categoriekorting moet er iets gekozen staan; anders stuurt het
@@ -69,6 +98,17 @@ export function RuleForm({ categories }: { categories: CategoryOptions }) {
           ? "category"
           : "family"
         : scope;
+
+  // Wat deze actie de nachtelijke prijsmeting kost bij de leverancier. Alleen
+  // bij een hele productgroep; zie `measureCost` voor waarom niet bij de rest.
+  const cost = measureCost({
+    family,
+    scope: effectiveScope,
+    startsAt,
+    endsAt,
+    planAheadDays,
+    today: new Date(`${todayIso}T00:00:00`),
+  });
 
   // React maakt het formulier leeg zodra een Server Action klaar is, ook bij
   // een foutmelding. Tekstvelden herstelt het daarbij naar wat erin stond,
@@ -278,6 +318,32 @@ export function RuleForm({ categories }: { categories: CategoryOptions }) {
           />
         </div>
       </div>
+
+      {cost && (
+        <div className="sm:col-span-2 border-t-2 border-t-caro-orange bg-surface p-4">
+          <p className="text-sm font-semibold">Wat deze actie kost aan meetwerk</p>
+          <p className="mt-1 text-sm text-muted">
+            Voor de doorgestreepte van-prijs meet de winkel elke nacht de hele
+            productgroep bij de groothandel:{" "}
+            <span className="font-semibold tabular-nums text-foreground">
+              {amount.format(cost.partsPerNight)} artikelen
+            </span>{" "}
+            per nacht, {cost.nights}{" "}
+            {cost.nights === 1 ? "nacht" : "nachten"} lang — vanaf{" "}
+            {nightFormat.format(cost.firstNight)}. Samen{" "}
+            <span className="font-semibold tabular-nums text-foreground">
+              {amount.format(cost.total)} opgevraagde artikelen
+            </span>
+            .
+          </p>
+          <p className="mt-2 text-xs text-muted">
+            Het meten begint {planAheadDays} dagen vóór de startdatum, want de
+            van-prijs is de laagste prijs van de dertig dagen daarvóór. Rekent
+            je groothandel per artikel af, dan is dít het getal op je factuur.
+            Eén categorie in plaats van de hele groep scheelt het meeste.
+          </p>
+        </div>
+      )}
 
       <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
         <button

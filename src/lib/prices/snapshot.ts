@@ -9,6 +9,7 @@ import { type DiscountRule, rulesToMeasure } from "@/lib/discounts/rules";
 import {
   claimJob,
   finishJob,
+  markJobProgress,
   prunePrices,
   recordPrices,
   REFERENCE_DAYS,
@@ -32,8 +33,21 @@ import { forgetReferenceCache } from "./references";
  * | Geen actie aan | 0 | 0 |
  *
  * De leverancier staat 100 verzoeken per minuut toe voor de héle winkel; met
- * vier categorieën tegelijk (`CATEGORY_CONCURRENCY`) komt dit op zo'n 24 per
+ * zes categorieën tegelijk (`CATEGORY_CONCURRENCY`) komt dit op zo'n 36 per
  * minuut en blijft er ruimte voor bezoekers. Dit draait 's nachts.
+ *
+ * **Let op: een verzoek is niet hetzelfde als een rekening.** Die tabel staat
+ * er omdat de leverancier 100 verzoeken per minuut toestaat, en hij maakt een
+ * ronde over de hele productgroep goedkoop láten lijken: 62 verzoeken is
+ * niets. Het getal dat de leverancier 2026-12-04 in rekening bracht gaat over
+ * de **artikelen** erachter, en dat zijn er 30.166 per nacht zolang de actie
+ * loopt — bij een geplande actie vanaf 35 dagen vóór de startdatum
+ * (`PLAN_AHEAD_DAYS`) tot en met de einddatum. Reken dus altijd de kolom
+ * artikelen × het aantal nachten, niet de kolom verzoeken.
+ *
+ * **Elke pagina wordt meteen weggeschreven** (`writePage`). Dat was niet zo,
+ * en dat heeft vier nachten gratis catalogus gekost — zie `markJobProgress`
+ * in history.ts.
  *
  * **Opslag.** Een rij is ruim honderd bytes en gaat na veertig dagen weg
  * (`KEEP_DAYS` in history.ts). Een lopende bandenactie is dus 30.166 × 40 ≈
@@ -94,7 +108,7 @@ const CATEGORY_CONCURRENCY = 6;
 const MAX_PARTS_PER_RUN = 100_000;
 
 /** Acties die binnen dit aantal dagen beginnen tellen al mee */
-const PLAN_AHEAD_DAYS = REFERENCE_DAYS + 5;
+export const PLAN_AHEAD_DAYS = REFERENCE_DAYS + 5;
 
 export const PRICE_JOB = "prices";
 
@@ -131,12 +145,12 @@ export interface SnapshotResult {
 async function partsInCategory(
   family: ProductFamily,
   categorySlug: string | undefined,
-  count: { requests: number },
-): Promise<Part[]> {
+  state: RunState,
+): Promise<void> {
   const provider = getCatalogProvider();
-  const found: Part[] = [];
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    count.requests += 1;
+    if (state.seen.size >= MAX_PARTS_PER_RUN) break;
+    state.requests += 1;
     const batch = await provider.getParts({
       family,
       categorySlug,
@@ -144,9 +158,91 @@ async function partsInCategory(
       page,
     });
     if (batch.length === 0) break;
-    found.push(...batch);
+    await writePage(batch, state);
   }
-  return found;
+  state.categories += 1;
+  await state.report();
+}
+
+/**
+ * De staat van één ronde. Bewust een meegegeven object en geen modulevariabele:
+ * de knop in het paneel kan naast de klok draaien.
+ */
+interface RunState {
+  /** Verzoeken bij de leverancier — het getal waar de rekening over gaat */
+  requests: number;
+  /** Afgeronde categorieën, voor de tussenstand */
+  categories: number;
+  /**
+   * Artikel-id's die deze ronde al zijn weggeschreven.
+   *
+   * Hier stond een `Map<string, number>` met álle prijzen erin, die pas aan
+   * het eind werd weggeschreven. Dat kostte bij een bandenactie 30.166
+   * `Part`-objecten in het geheugen — met specs, foto-URL's en de
+   * aanbiedingen eraan — en dat is de reden dat hier nu alleen de id's staan:
+   * zo'n set is een paar megabyte in plaats van honderden.
+   *
+   * Hij blijft wél nodig, om twee dingen. Het getal `parts` in het antwoord
+   * moet unieke artikelen tellen en geen weggeschreven rijen, want twee acties
+   * kunnen elkaar overlappen. En zonder deze set zou zo'n overlap hetzelfde
+   * artikel twee keer wegschrijven — de upsert vangt dat op, maar het is
+   * databasewerk voor niets.
+   */
+  seen: Set<string>;
+  /** Tussenstand naar `job_runs`; stil als deze ronde de dag niet claimde */
+  report: () => Promise<void>;
+}
+
+function createState(claimed: boolean): RunState {
+  const state: RunState = {
+    requests: 0,
+    categories: 0,
+    seen: new Set<string>(),
+    report: async () => {
+      if (!claimed) return;
+      try {
+        await markJobProgress(PRICE_JOB, {
+          running: true,
+          parts: state.seen.size,
+          requests: state.requests,
+          categories: state.categories,
+        });
+      } catch {
+        // Een tussenstand is een hulpmiddel, geen resultaat. Valt de database
+        // even weg, dan gaat de meting door — hij heeft zijn prijzen al.
+      }
+    },
+  };
+  return state;
+}
+
+/**
+ * Eén pagina meteen wegschrijven.
+ *
+ * **Dit is het verschil tussen een afgebroken ronde en een verloren ronde.**
+ * `recordPrices` stond aan het eind van `runPriceSnapshot`, ná alle acties. Een
+ * ronde die halverwege sneuvelde had dan wel de hele catalogus bij de
+ * leverancier opgehaald en schreef nul regels weg: op 1 t/m 4 december 2026
+ * vier nachten achter elkaar, zie `markJobProgress` in history.ts.
+ *
+ * Per pagina kan zonder slag om de arm, want `recordPrices` is een upsert
+ * (`ON DUPLICATE KEY UPDATE price_cents`) en gebruikt intern dezelfde blokken
+ * van 500 als `PAGE_SIZE` hier. Een pagina is dus precies één INSERT, en twee
+ * keer dezelfde pagina wegschrijven levert dezelfde rij op.
+ */
+async function writePage(
+  batch: readonly Part[],
+  state: RunState,
+): Promise<void> {
+  const fresh = batch.filter((part) => !state.seen.has(part.id));
+  if (fresh.length === 0) return;
+
+  // Wat de klant vandaag zou betalen, inclusief een lopende actie: dát is de
+  // prijs die de wet als referentie kent.
+  await recordPrices(
+    fresh.map((part) => ({ partId: part.id, priceCents: part.priceCents })),
+  );
+  for (const part of fresh) state.seen.add(part.id);
 }
 
 /** Een handvol taken tegelijk afwerken, in volgorde van binnenkomst. */
@@ -164,22 +260,24 @@ async function inBatches<T, R>(
 
 async function partsForRule(
   rule: DiscountRule,
-  count: { requests: number },
-): Promise<Part[]> {
-  if (!rule.family) return [];
+  state: RunState,
+): Promise<void> {
+  if (!rule.family) return;
 
   if (rule.scope === "part") {
-    count.requests += 1;
+    state.requests += 1;
     const part = await loadPartById(rule.family, rule.target);
-    return part ? [part] : [];
+    if (part) await writePage([part], state);
+    return;
   }
 
   // De catalogus van onderdelen hangt aan een gekozen auto en is niet in zijn
   // geheel op te vragen. Een actie op één onderdeel kan wél (hierboven).
-  if (usesVehicleCatalog(rule.family)) return [];
+  if (usesVehicleCatalog(rule.family)) return;
 
   if (rule.scope === "category") {
-    return partsInCategory(rule.family, rule.target, count);
+    await partsInCategory(rule.family, rule.target, state);
+    return;
   }
 
   // **Een actie op de hele productgroep meet ook de hele productgroep.**
@@ -200,15 +298,12 @@ async function partsForRule(
   // | Velgen | 1 | 842 | 2 |
   // | Toebehoren | 10 | 32.244 | 65 |
   const provider = getCatalogProvider();
-  count.requests += 1;
+  state.requests += 1;
   const categories = await provider.getCategories(rule.family);
   const family = rule.family;
-  const perCategory = await inBatches(
-    categories,
-    CATEGORY_CONCURRENCY,
-    (category) => partsInCategory(family, category.slug, count),
+  await inBatches(categories, CATEGORY_CONCURRENCY, (category) =>
+    partsInCategory(family, category.slug, state),
   );
-  return perCategory.flat();
 }
 
 /**
@@ -232,49 +327,43 @@ export async function runPriceSnapshot(
     ms: 0,
   };
 
-  if (!options.force && !(await claimJob(PRICE_JOB))) return empty;
+  const claimed = !options.force;
+  if (claimed && !(await claimJob(PRICE_JOB))) return empty;
 
   const errors: string[] = [];
-  const count = { requests: 0 };
-  const prices = new Map<string, number>();
+  const state = createState(claimed);
 
   const horizon = new Date(Date.now() + PLAN_AHEAD_DAYS * 86_400_000);
   const rules = await rulesToMeasure(horizon);
 
   for (const rule of rules) {
-    if (prices.size >= MAX_PARTS_PER_RUN) {
+    if (state.seen.size >= MAX_PARTS_PER_RUN) {
       errors.push(
         `Noodrem: ${MAX_PARTS_PER_RUN} artikelen bereikt, de rest van de acties is overgeslagen`,
       );
       break;
     }
     try {
-      for (const part of await partsForRule(rule, count)) {
-        // Wat de klant vandaag zou betalen, inclusief een lopende actie: dát
-        // is de prijs die de wet als referentie kent.
-        prices.set(part.id, part.priceCents);
-      }
+      await partsForRule(rule, state);
     } catch (error) {
-      // Eén actie die struikelt mag de rest niet meenemen
+      // Eén actie die struikelt mag de rest niet meenemen. De prijzen die hij
+      // vóór de fout ophaalde staan er al: elke pagina is meteen
+      // weggeschreven, dus een halve actie levert een halve meting op in
+      // plaats van niets.
       errors.push(
         `${rule.scope}:${rule.target} — ${error instanceof Error ? error.message : "onbekende fout"}`,
       );
     }
   }
 
-  const entries = [...prices].map(([partId, priceCents]) => ({
-    partId,
-    priceCents,
-  }));
-  await recordPrices(entries);
   const pruned = await prunePrices();
   forgetReferenceCache();
 
   const result: SnapshotResult = {
     skipped: false,
     rules: rules.length,
-    parts: entries.length,
-    requests: count.requests,
+    parts: state.seen.size,
+    requests: state.requests,
     pruned,
     errors,
     ms: Date.now() - begin,
