@@ -1,5 +1,6 @@
 import { warmCatalog } from "@/lib/catalog/warm";
 import { runReviewInvites } from "@/lib/reviews/job";
+import { isMaintenanceMode } from "@/lib/maintenance";
 import { runPriceSnapshot } from "./snapshot";
 
 /**
@@ -56,6 +57,10 @@ export function startPriceClock(): void {
    * mislukte prijsmeting mag de uitnodigingen niet meenemen.
    */
   const tick = () => {
+    // In onderhoud geen enkel verzoek naar de leverancier (lib/maintenance.ts).
+    // Per tik gekeken, niet bij het starten: zo pakt de klok het weer op
+    // zodra de schakelaar uit staat en de server herstart is.
+    if (isMaintenanceMode()) return;
     void (async () => {
       try {
         const result = await runReviewInvites();
@@ -97,6 +102,7 @@ export function startPriceClock(): void {
    * na de eerste keer staat alles in de cache en is dit een stille nulronde.
    */
   const warm = () => {
+    if (isMaintenanceMode()) return;
     void (async () => {
       try {
         const result = await warmCatalog();

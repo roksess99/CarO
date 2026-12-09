@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { warmCatalog } from "@/lib/catalog/warm";
+import { isMaintenanceMode } from "@/lib/maintenance";
 import { runPriceSnapshot } from "@/lib/prices/snapshot";
 import { runReviewInvites } from "@/lib/reviews/job";
 
@@ -64,6 +65,12 @@ async function handle(request: Request): Promise<Response> {
   }
   if (!authorized(request)) {
     return Response.json({ ok: false }, { status: 401 });
+  }
+
+  // Winkel dicht = geen verkeer naar de leverancier, ook niet via de cron-taak.
+  // 200 en geen fout: een cron-taak die elk uur faalt stuurt elk uur een mail.
+  if (isMaintenanceMode()) {
+    return Response.json({ ok: true, overgeslagen: "onderhoudsmodus" });
   }
 
   // Ná elkaar en met een eigen vangnet per taak: mislukt de prijsmeting, dan
