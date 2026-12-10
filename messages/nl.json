@@ -544,7 +544,10 @@
     },
     "shippingLine": "Verzending {shipping} — gratis vanaf {freeFrom}",
     "guidesTitle": "Hulp bij het kiezen",
-    "deliveryTypical": "Meestal binnen {min} tot {max} werkdagen bezorgd."
+    "deliveryTypical": "Meestal binnen {min} tot {max} werkdagen bezorgd.",
+    "deliveryAsk": "Wanneer is dit bezorgd?",
+    "deliveryAsking": "Bezig met opzoeken…",
+    "deliveryNoDate": "De groothandel geeft voor dit artikel geen datum."
   },
   "cart": {
     "metaTitle": "Winkelwagen — CaroParts",

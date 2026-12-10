@@ -1,8 +1,10 @@
+import { claimSupplierCall } from "./budget";
 import {
   familySource,
   type ProductFamily,
   usesVehicleCatalog,
 } from "./families";
+import { throttledFetch } from "./throttle";
 import type { Part } from "./types";
 
 /**
@@ -59,12 +61,28 @@ async function fetchDistributors(
 
   if (!url || !token) return [];
 
-  const response = await fetch(url, {
+  // **Dit is het enige adres van de leverancier waar geld op staat: één cent
+  // per verzoek.** Daarom gaat het dagbudget erlangs voordat er gebeld wordt,
+  // en niet ergens hogerop — hier is de laatste plek waar het nog kan, en
+  // hogerop was de botaanval van 9 december er al langs (#47).
+  //
+  // Let op: de teller loopt ook als Next het antwoord uit zijn eigen cache
+  // haalt en er dus geen verzoek de deur uit gaat. Dat is de veilige kant
+  // van de vergissing — liever één aanroep te weinig dan één rekening te
+  // veel — en het scheelt maar weinig, want de cachesleutel is het artikel
+  // en elk artikel is er maar één.
+  if (!(await claimSupplierCall())) return [];
+
+  // Ook deze loopt langs het plafond, al is hij al door het dagbudget heen:
+  // de twee bewaken iets anders. Het budget bewaakt de rekening over een dag,
+  // het plafond bewaakt de limiet van 100 per minuut die de leverancier
+  // hanteert — en die deelt hij met al het andere verkeer van de winkel.
+  const response = await throttledFetch(url, {
     headers: { "X-AUTH-TOKEN": token },
     signal: AbortSignal.timeout(6000),
     next: { revalidate: 3600 },
   });
-  if (!response.ok) return [];
+  if (!response || !response.ok) return [];
 
   const data: unknown = await response.json();
   if (!Array.isArray(data)) return [];

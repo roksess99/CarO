@@ -8,6 +8,7 @@
 
 import { cache } from "react";
 import { z } from "zod";
+import { throttledFetch } from "./throttle";
 
 const BASE = "https://tyre24.alzura.com/nl/nl/rest/V16/wearparts";
 
@@ -51,14 +52,50 @@ async function get(
     if (value !== undefined) url.searchParams.set(name, String(value));
   }
 
-  const response = await fetch(url, {
+  // Het plafond eroverheen: de cache van Next helpt alleen bij dezelfde URL,
+  // en een bot die telkens een andere vraagt loopt daar omheen. Dit is de
+  // enige plek waar de onderdelen-API gebeld wordt (@docs/DECISIONS.md #47).
+  const response = await throttledFetch(url, {
     headers: { "X-AUTH-TOKEN": key },
     next: { revalidate },
   });
+  if (!response) {
+    throw new Error(`Wearparts ${path}: plafond bereikt`);
+  }
   if (!response.ok) {
     throw new Error(`Wearparts ${path} gaf HTTP ${response.status}`);
   }
   return response.json();
+}
+
+/**
+ * Als `get`, maar een fout wordt `null` in plaats van een uitzondering.
+ *
+ * **Waarom dit er sinds 2026-12-10 is.** De boomfuncties hieronder vingen
+ * niets af: een storing bij de leverancier gaf een foutpagina op de
+ * onderdelencategorie in plaats van een lege staat. Dat was al zo, maar het
+ * plafond (`throttle.ts`) geeft ze er een reden bij — en juist tijdens een
+ * aanval, dus precies wanneer de winkel níét kapot mag lijken.
+ *
+ * `null` is bruikbaar zonder extra regels: elke aanroeper hieronder laat zijn
+ * antwoord al door een `safeParse`, en die faalt op `null` en levert de lege
+ * waarde op die er toch al stond. Dezelfde afspraak als bij `searchArticles`
+ * en `articleCount` (@docs/DECISIONS.md #26).
+ */
+async function getOrNull(
+  path: string,
+  params: Record<string, string | number | undefined>,
+  revalidate: number,
+): Promise<unknown> {
+  try {
+    return await get(path, params, revalidate);
+  } catch (error) {
+    console.error(
+      `Wearparts ${path} faalde:`,
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  }
 }
 
 const vehicleByKeySchema = z.object({
@@ -175,7 +212,7 @@ export async function assemblyGroups(
   carId: number,
   parentNodeId?: number,
 ): Promise<AssemblyGroup[]> {
-  const data = await get("/category", { carId, parentNodeId }, CACHE.category);
+  const data = await getOrNull("/category", { carId, parentNodeId }, CACHE.category);
   const parsed = z.array(categorySchema).safeParse(data);
   if (!parsed.success) return [];
   // GEMETEN: /category geeft de héle boom plat terug (692 knopen voor één
@@ -199,7 +236,7 @@ export async function assemblyGroups(
  * hier alles, zonder extra verkeer.
  */
 export async function assemblyTree(carId: number): Promise<AssemblyGroup[]> {
-  const data = await get("/category", { carId }, CACHE.category);
+  const data = await getOrNull("/category", { carId }, CACHE.category);
   const parsed = z.array(categorySchema).safeParse(data);
   return parsed.success ? parsed.data.map(toGroup) : [];
 }
@@ -223,7 +260,7 @@ export async function assemblyGroupById(
   carId: number,
   groupId: number,
 ): Promise<AssemblyGroup | null> {
-  const data = await get("/category", { carId }, CACHE.category);
+  const data = await getOrNull("/category", { carId }, CACHE.category);
   const parsed = z.array(categorySchema).safeParse(data);
   if (!parsed.success) return null;
   const node = parsed.data.find(
@@ -576,7 +613,7 @@ export const vehicleMakes = cache(async (): Promise<VehicleMake[]> => {
 });
 
 export async function vehicleModels(manuId: number): Promise<VehicleModel[]> {
-  const data = await get(
+  const data = await getOrNull(
     "/modelSeries",
     { manufacturerId: manuId },
     CACHE.vehicle,
@@ -630,7 +667,7 @@ export async function vehicleTypes(
   manuId: number,
   modelId: number,
 ): Promise<VehicleType[]> {
-  const data = await get(
+  const data = await getOrNull(
     "/vehicles",
     { manufacturerId: manuId, modelId },
     CACHE.vehicle,

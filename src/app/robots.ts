@@ -11,6 +11,40 @@ import { SITE_URL } from "@/lib/site";
  * dit bestand komt zonder taalprefix binnen — precies zoals een crawler het
  * verwacht op `/robots.txt`.
  */
+/**
+ * De namen waaronder de oogsters zich melden.
+ *
+ * Met opzet de officiële namen uit hun eigen documentatie: `robots.txt` toetst
+ * op de naam van de agent, niet op een stuk van de user-agent-tekst.
+ */
+const SCRAPERS = [
+  "GPTBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "ClaudeBot",
+  "anthropic-ai",
+  "CCBot",
+  "PerplexityBot",
+  "Bytespider",
+  "PetalBot",
+  "Amazonbot",
+  "Applebot-Extended",
+  "meta-externalagent",
+  "FacebookBot",
+  "Diffbot",
+  "SemrushBot",
+  "AhrefsBot",
+  "MJ12bot",
+  "DotBot",
+  "DataForSeoBot",
+  "BLEXBot",
+  "ZoominfoBot",
+  "Barkrowler",
+  "ImagesiftBot",
+  "Omgilibot",
+  "magpie-crawler",
+];
+
 export default function robots(): MetadataRoute.Robots {
   // Winkelwagen en afrekenen zijn per bezoeker en hebben in een index niets
   // te zoeken. Per taal, want de paden zijn vertaald (/nl/winkelwagen).
@@ -57,6 +91,17 @@ export default function robots(): MetadataRoute.Robots {
           `/*?*${FILTER_PARAM}=`,
         ],
       },
+      // Oogsters: crawlers die de catalogus binnenhalen voor een ander
+      // product (taalmodellen, SEO-gereedschap, prijsvergelijkers). Ze
+      // leveren geen klant op en kosten wél geld — tot 2026-12-10 was elke
+      // productpagina een cent bij de groothandel (@docs/DECISIONS.md #47).
+      //
+      // **Dit is een verzoek en geen slot.** Wie zich er niets van aantrekt
+      // wordt in `src/lib/edge/bots.ts` geweigerd; dáár staat dezelfde lijst
+      // als hier, en de twee horen samen bijgewerkt te worden. Netjes vragen
+      // staat voorop: een crawler die `robots.txt` leest en wegblijft kost
+      // ons geen enkel verzoek, een geweigerde wél.
+      ...SCRAPERS.map((userAgent) => ({ userAgent, disallow: "/" })),
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

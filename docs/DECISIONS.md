@@ -4876,3 +4876,276 @@ Geen upgrade-gids nodig: er is geen `version-16.md` bij de Next-documentatie en
   `nodeLinker: hoisted` uit `pnpm-workspace.yaml` en die werking is precies wat
   de deploy bij Hostinger overeind houdt. Een hoofdversie van de
   pakketbeheerder wisselen hoort niet in een veiligheidsronde.
+
+---
+
+## 47. De botaanval, en wat hem duur maakte — OPGELOST 2026-12-10
+
+Op 8 en 9 december liep er een botaanval over caroparts.nl. Wat Hostinger
+telde over 24 uur:
+
+| | Gemeten | Tegenover normaal |
+|---|---|---|
+| Bezoekers | 58,8k | **+1045%** |
+| Verzoeken | 60,3k | **+870%** |
+| Bandbreedte | 2,2 GB | +625% |
+
+De eigenaar heeft meteen zelf de CDN-instellingen bij Hostinger aangepast en
+iets in `proxy.ts` gezet. Dit hoofdstuk gaat over wat er daarna in de code
+moest, en vooral over wat de aanval zo duur maakte.
+
+### Eén cent per productpagina
+
+Alzura blokkeerde het account en schreef erbij: *"Het is niet mogelijk om een
+daglimiet in te stellen. De enige oproepen die 1 cent per verzoek kosten, zijn
+die van distributors Call om leveranciers te bereiken."* Ze stuurden het
+logboek mee. GEMETEN over 7 t/m 9 december, uit `Customer_Distributorlistcalls`:
+
+| Adres | Aanroepen |
+|---|---|
+| `/nl/nl/rest/v13/products/distributors` | 1.313 |
+| `/de/de/rest/v13/products/distributors` | 324 |
+| `/nl/nl/rest/V16/wearparts/distributorList` | 47 |
+| **samen** | **1.684 = € 16,84** |
+
+Alle 1.684 kwamen van één adres: `185.224.138.214`, onze eigen server. Dat is
+precies de € 10 plus € 5 die de beheerder zag, met de dag vertraging die
+Alzura zelf noemt.
+
+**Het DE-adres is geen fout.** Toebehoren draait op het Duitse platform
+(`families.ts`), dus die 324 horen bij die familie.
+
+**En er is maar één plek in de code die dat adres aanroept**:
+`expectedDelivery()` in `lib/catalog/delivery.ts`, aan de productpagina en aan
+elke regel in de winkelwagen. Eén productpagina bekijken was dus één cent.
+
+De klok in het logboek wijst dezelfde kant op:
+
+| Uren | 8 dec | 9 dec |
+|---|---|---|
+| 02:00–08:00 | 462 | 662 |
+| de rest van de dag | ~490 | ~26 |
+
+Honderd tot honderdtachtig per uur, uren achtereen, 's nachts. Dat is geen
+klant.
+
+### Wat er níet de oorzaak was
+
+**De cron-taak niet, en de prijsmeting niet.** Die claimen een dag in
+`job_runs` en raken `distributors` helemaal niet aan; het warmrondje
+(`warm.ts`) ook niet. Dat is apart nagekeken, want het lag na #45 voor de hand
+om daar te zoeken.
+
+**En het waren niet de 1.684 centen die de leverancier omver duwden.** Elke
+productpagina deed daarnaast een `/items`-vraag, en die zijn gratis maar niet
+gratis voor hún servers: 100 verzoeken per minuut is wat wij mogen, en
+tienduizenden paginaweergaven gaan daar ver overheen. Alzura meldt dat hun
+servers en database omvielen. Gratis is niet hetzelfde als kosteloos.
+
+### Zes lagen, en maar één ervan is sluitend
+
+| Laag | Wat | Waar |
+|---|---|---|
+| 1 | De leverdatum komt pas na een klik van de bezoeker | `components/catalog/delivery-on-request.tsx` |
+| 2 | **Dagbudget op betaalde aanroepen, geteld in de database** | `lib/catalog/budget.ts` |
+| 3 | Poortwachter: scrapers weren, alleen NL, snelheidsrem per IP | `proxy.ts`, `lib/edge/` |
+| 4 | Snelheidsrem op de Server Actions van de winkelwagen | `components/cart/actions.ts` |
+| 5 | AI-scrapers en SEO-crawlers expliciet uit `robots.txt` | `app/robots.ts` |
+| 6 | De dagteller zichtbaar op het dashboard | `app/beheer/page.tsx` |
+
+**Laag 2 is de enige die niet afhangt van het herkennen van een bot**, en
+daarom de enige die echt telt. De poort telt in het geheugen van het proces:
+die begint opnieuw bij elke herstart, en juist een aanval die de server laat
+omvallen zou de teller telkens wissen. Het budget staat in `stats_daily`, dus
+het overleeft een herstart. Het staat op **400 aanroepen per dag = € 4,00**.
+Is dat op, dan toont de winkel tot middernacht geen verwachte leverdatum meer
+en werkt de rest gewoon door.
+
+### De leverdatum achter een knop — winkelkeuze 2026-12-10
+
+Gekozen door de eigenaar uit drie opties (weghalen, achter een klik, of laten
+staan met alleen de noodrem eromheen).
+
+**Een crawler voert geen JavaScript uit en drukt dus nooit op een knop.** Dat
+is wat deze keuze doet werken: de kosten volgen de belangstelling van een mens
+in plaats van het verkeer. Wat het kost is dat de klant een handeling extra
+doet voor informatie die eerst meteen zichtbaar was.
+
+Drie dingen die erin zitten en een reden hebben:
+
+- **De gebruikelijke levertijd staat er meteen** ("meestal 2 tot 3 werkdagen",
+  #42) en wordt vervángen door de datum zodra die binnen is. Twee levertijden
+  naast elkaar laten de klant kiezen welke klopt.
+- **Komt er geen datum, dan zegt de pagina dat.** De zin verandert dan niet,
+  en een knop die verdwijnt zonder zichtbaar gevolg leest als een storing.
+- **Alleen de slug gaat naar de server, niet het `sellerId`.** Dat zou één
+  aanroep schelen, maar dan bepaalt de browser van welke groothandel de datum
+  komt — en de hele regel van #27 is dat de datum bij dezelfde groothandel
+  hoort als de prijs. De server zoekt het artikel zelf op, met exact dezelfde
+  aanroep die de pagina er net voor deed: dezelfde URL, dus hetzelfde antwoord
+  uit de cache van Next en geen extra verkeer.
+
+**In de winkelwagen en bij het afrekenen blijft de datum staan zoals hij was.**
+Daar is een echte klant met een wagen, en daar wordt hij bevroren op de
+bestelling (#27).
+
+### Alleen Nederland, behalve zoekmachines — winkelkeuze 2026-12-10
+
+Wens van de eigenaar. Het filter in het paneel van Hostinger doet het echte
+werk; `proxy.ts` is de tweede sluis.
+
+**Zoekmachines zijn uitgezonderd en dat is geen afzwakking maar de reden dat
+het kan.** Googlebot en Bingbot crawlen vanuit de Verenigde Staten en Ierland;
+een strikt NL-filter haalt caroparts.nl binnen enkele weken uit Google, en dan
+is de winkel alleen nog te vinden door wie het adres al kent. De eigenaar is
+die keuze voorgelegd en heeft voor de uitzondering gekozen.
+
+Drie dingen om te weten voor je hieraan sleutelt:
+
+- **Een user-agent is een bewering, geen bewijs.** Iedereen kan "Googlebot" in
+  die header zetten. Daarom bepaalt de naam alleen of het landfilter geldt, en
+  nooit of er geremd wordt: een verzonnen Googlebot loopt gewoon tegen de
+  snelheidsrem aan, en die is per minuut zelfs strénger dan die voor een mens.
+  Echt verifiëren vraagt een omgekeerde DNS-opzoeking per verzoek, en dat is
+  precies de vertraging die je niet in de poort wilt.
+- **Welke header het land draagt weten we niet.** Hostinger documenteert het
+  niet en wij konden het hier niet meten, dus `lib/edge/guard.ts` kijkt naar de
+  zes gangbare namen. **Staat er géén van, dan blokkeert de code niets** —
+  fail open, want een CDN die morgen een andere naam kiest mag niet de hele
+  winkel dichtzetten. **NA DE DEPLOY CONTROLEREN** en `CARO_GEO_HEADER` in
+  `.env` zetten zodra het bekend is.
+- **`/beheer` en `/api` staan buiten de poort** (de `matcher` van `proxy.ts`).
+  Dat is geen slordigheid: zonder `beheer` zou het landfilter de eigenaar
+  buitensluiten zodra hij een keer vanuit het buitenland inlogt, en zonder
+  `api` zou de cron-taak stuklopen — die roept `/api/jobs/prices` aan met
+  `curl`, en `curl` staat op de weigerlijst. `robots.txt` en `sitemap.xml`
+  vallen er ook buiten (ze bevatten een punt), en dat hoort zo: een
+  zoekmachine moet die altijd kunnen lezen.
+
+### Hoe het nagekeken is
+
+Dertien gevallen tegen de poortwachter zelf (land, zoekmachine, scraper,
+naamloos, de drie tellers) en achttien tegen de user-agent-herkenning —
+inclusief de valkuilen: Edge op Windows mag geen `adidxbot` worden, en
+`Applebot-Extended` moet wél als oogster gelden terwijl `Applebot` een
+zoekmachine is. Daarna op een echte productiebouw (`pnpm start`, mockdata):
+
+| Verzoek | Antwoord |
+|---|---|
+| Gewone browser, geen landheader | 200 |
+| Gewone browser, `cf-ipcountry: NL` | 200 |
+| Gewone browser, `cf-ipcountry: US` | **403** |
+| Googlebot, `cf-ipcountry: US` | 200 |
+| GPTBot | **403** |
+| `curl` | **403** |
+| `robots.txt` en `sitemap.xml` met `curl` | 200 (buiten de poort) |
+| 130 verzoeken van één IP binnen een minuut | 99 door, **31 × 429** |
+
+Het geweigerde antwoord draagt `Cache-Control: no-store` en bij een 429
+`Retry-After: 60`. Dat eerste is geen beleefdheid: zonder die header kan de
+CDN een 429 bewaren en hem daarna aan een gewone bezoeker voorzetten vanaf
+hetzelfde adres, en dan ligt de winkel plat voor iedereen achter die ene NAT.
+
+### Wat er niet in zit
+
+- **Geen bescherming op `/_next/image`.** De 2,2 GB bandbreedte liep
+  grotendeels daarlangs, maar die verzoeken komen van bezoekers die aan de
+  paginakant al geremd worden. `_next` in de `matcher` zetten betekent dat
+  élk statisch bestand langs de poort moet, en dat kost elke bezoeker tijd.
+- **Geen CAPTCHA en geen botdienst van een derde.** Dat zou een partij in de
+  browser van de bezoeker zetten, en daarmee is een toestemmingsbanner
+  verplicht (#16, #24). Dat is een eigen beslissing, geen bijvangst.
+- **De vraag of Alzura het account weer vrijgeeft.** Dat is een gesprek met de
+  leverancier, geen code. Wat wij kunnen laten zien is dit hoofdstuk: wat het
+  was, en wat er nu tegen staat.
+
+### UITGEBREID 2026-12-10: het plafond, want de poort telde het verkeerde
+
+De eigenaar vroeg na het bouwen van de zes lagen hierboven hoe veilig het nu
+was. Dat nakijken leverde een gat op dat ik eerst gemist had, en het is het
+gat dat ertoe doet: **de zes lagen beschermden de rekening, niet het account.**
+
+**De poort telt paginaverzoeken, en één verzoek is niet één aanroep.**
+
+| Eén verzoek aan | Aanroepen bij Alzura |
+|---|---|
+| Een productpagina | 1 |
+| **De zoeksuggesties** | **4** — hij raakt alle vier de families |
+| Het Olie/Filters-menu | 3 of meer |
+
+Honderd verzoeken per minuut mocht van de poort. Honderd zoekopdrachten zijn
+vierhonderd aanroepen — **viermaal wat de leverancier toestaat, vanaf één
+machine.** En zoeksuggesties zijn daarvoor een veel efficiëntere weg dan
+pagina's crawlen: een POST met een willekeurige term van drie letters, geen
+HTML, en de debounce van 350 ms zit in de browser waar een script hem niet
+heeft. Dit is wat het account blokkeerde, niet de € 16,84.
+
+Bovendien stonden er **zeven Server Actions zonder enige rem**: zoeken, het
+kenteken (dat kost óók overheid.io, met een maandquotum, en het is een
+persoonsgegeven), de autokiezer, de passingcontrole, het Olie/Filters-menu,
+het adres opzoeken en het starten van een betaling.
+
+#### Wat erbij is gekomen
+
+**Een plafond op álle aanroepen** (`lib/catalog/throttle.ts`), op de twee
+plekken waar ze zonder uitzondering langskomen: `apiGet` in
+`tyre24-provider.ts` en `get()` in `wearparts.ts`. Tachtig per minuut voor de
+hele winkel, met wachten in plaats van weigeren zolang dat binnen drie
+seconden kan. Daarmee kán de winkel de limiet van de leverancier niet meer
+overschrijden, ongeacht hoeveel IP-adressen er duwen of via welke pagina het
+verkeer binnenkomt.
+
+Plus een rem op alle zeven acties, elk met het antwoord dat daar al bestond:
+een lege suggestielijst, `unavailable` bij het kenteken en het adres,
+"controleer de passing" bij de fitmentbadge.
+
+#### Drie dingen die het bouwen opleverde
+
+**Een antwoord uit de cache mag niet meetellen, en dat is niet vanzelf zo.**
+De provider roept `fetch()` aan met `next: { revalidate }`; Next serveert dat
+meestal uit zijn eigen cache zonder dat er iets de deur uit gaat. Zou het
+plafond die meetellen, dan remde het bij normale drukte op verkeer dat Alzura
+nooit bereikt — een warme homepage zou de winkel afknijpen terwijl de
+leverancier niets merkt. Een plek wordt daarom teruggegeven zodra blijkt dat
+het antwoord uit de cache kwam, te zien aan de duur: een echte aanroep duurt
+0,7 tot 7,7 seconden (#32), een complete gecachte pagina 0,085 s.
+
+**Een wachter die in één blok slaapt, wacht te lang.** GEMETEN bij het testen:
+plek vrij na 1 s, wachter pakte hem pas na 3,0 s — hij had uitgerekend wanneer
+de oudste aanroep uit het venster zou vallen en sliep dat hele stuk. Voor de
+nachtelijke prijsmeting zou élke afgeremde aanroep daardoor de volle wachttijd
+kosten. Hij kijkt nu elke 50 ms; daarna 1,05 s.
+
+**Vijf Wearparts-functies vingen niets af**, en het plafond gaf ze een reden
+erbij om te gooien — juist tijdens een aanval, dus precies wanneer de winkel
+niet kapot mag lijken. `assemblyGroups`, `assemblyTree`, `assemblyGroupById`,
+`vehicleModels` en `vehicleTypes` lopen nu langs `getOrNull()`. Dat kostte
+geen extra regels in die functies: ze laten hun antwoord toch al door een
+`safeParse`, en die faalt op `null` en levert de lege waarde op die er al
+stond. Dit was een **bestaand** gat — een storing bij de leverancier gaf daar
+een foutpagina — dat nu meteen dicht is.
+
+#### NL én de VS — winkelkeuze 2026-12-10
+
+De eigenaar zet het landfilter van de CDN op Nederland **en de Verenigde
+Staten**. De lijst in de code volgt dat (`CARO_ALLOWED_COUNTRIES`, standaard
+`NL,US`), want twee lijsten die uiteenlopen geven het verwarrendste soort
+storing: de CDN laat iemand door en de winkel weigert hem alsnog.
+
+Wat dat kost, genoteerd omdat het de weging van de hele poort verandert:
+**de grote cloudpartijen staan in de VS**, dus dit zet de deur open voor
+precies de infrastructuur waar scrapers op draaien. De zoekmachine-uitzondering
+op de user-agent deed hetzelfde werk voor Googlebot zonder die bijwerking. Het
+gevolg is dat het landfilter weinig meer draagt en dat de snelheidsrem en het
+plafond het werk doen — en dat laatste is sinds vandaag ook zo gebouwd.
+
+#### Wat er nog steeds niet in zit
+
+- **Een botnet blijft onder elke IP-grens.** 60.000 verzoeken over 500
+  adressen is 120 per adres. De snelheidsrem doet daar niets; het plafond wél,
+  en dat is precies waarom het plafond er moest komen.
+- **De tellers gaan uit van één Node-proces.** Draait de hostingpartij er twee,
+  dan verdubbelen alle grenzen stilzwijgend — ook het plafond. Dit is nooit
+  nagekeken en het hoort bij de volgende deploy gemeten te worden.
+- **Het landfilter in de code doet mogelijk niets** zolang `CARO_GEO_HEADER`
+  niet bekend is (zie hierboven).

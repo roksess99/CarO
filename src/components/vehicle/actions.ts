@@ -7,6 +7,21 @@ import {
 import { lookupVehicleByPlate } from "@/lib/vehicle/overheid-io";
 import { isValidPlate, normalizePlate } from "@/lib/vehicle/plate";
 import type { Vehicle, VehicleLookupResult } from "@/lib/vehicle/types";
+import { callerKey, withinLimit } from "@/lib/rate-limit";
+
+/**
+ * Een rem met twee redenen, en de tweede is de zwaarste.
+ *
+ * Deze actie kost een aanroep bij de leverancier én een bij overheid.io, en
+ * díé heeft een **maandquotum** (@docs/api/OVERHEID-IO.md): leeggetrokken
+ * worden kost niet een dag maar de rest van de maand. En een ongeremde
+ * kentekenzoeker is een opzoekmachine voor andermans kenteken — dat is een
+ * persoonsgegeven, en het mag geen gereedschap worden om er een lijst van te
+ * maken.
+ *
+ * Vijftien per uur: een bezoeker zoekt zijn eigen auto op, hooguit twee.
+ */
+const LIMIT = { bucket: "kenteken", max: 15, windowMs: 60 * 60_000 };
 
 // Enige brug tussen browser en de voertuigbronnen. Een Server Action i.p.v.
 // een route handler: geen publiek endpoint dat misbruikt kan worden, en het
@@ -30,6 +45,13 @@ export async function lookupVehicleAction(
   const normalized = normalizePlate(plate);
   if (!isValidPlate(normalized)) {
     return { ok: false, error: "invalidPlate" };
+  }
+
+  // `unavailable` en niet `notFound`: het kenteken bestaat misschien prima,
+  // wij kijken alleen even niet meer. De zoeker toont dan de knop naar de
+  // merk/model-kiezer, en dat is precies de uitweg die #41 daarvoor bouwde.
+  if (!withinLimit(await callerKey(), LIMIT)) {
+    return { ok: false, error: "unavailable" };
   }
 
   // Beide bronnen tegelijk; geen van beide mag de ander ophouden.
