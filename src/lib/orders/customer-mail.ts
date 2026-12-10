@@ -4,6 +4,7 @@ import { routing, type Locale } from "@/i18n/routing";
 import { COMPANY, companyValue } from "@/lib/company";
 import { formatDeliveryDay, formatPriceCents } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
+import { TYPICAL_DELIVERY_WORKDAYS } from "@/lib/shipping";
 import { escapeHtml, FONT, INK, LINE, MUTED, ORANGE, WHITE, ZINC } from "./mail-style";
 import type { StoredOrder } from "./types";
 
@@ -86,24 +87,30 @@ export async function renderCustomerMail(
 
   // De leverdatum staat op de bestelling en wordt hier niet opnieuw opgehaald:
   // dit is wat de klant bij het afrekenen las (@docs/DECISIONS.md #27).
-  const delivery = doc.deliveryExpected
-    ? `<tr>
+  //
+  // Sinds 2026-12-10 vraagt de winkel geen datum meer op (#49), dus bij een
+  // nieuwe bestelling staat er de gebruikelijke termijn. Het blok verdwijnt
+  // niet: de klant die net betaald heeft wil lézen wanneer zijn pakket komt,
+  // en "meestal 2 tot 3 werkdagen" is dat antwoord.
+  const deliveryValue = doc.deliveryExpected
+    ? t("deliveryValue", {
+        date: formatDeliveryDay(doc.deliveryExpected, locale),
+      })
+    : t("deliveryTypicalValue", TYPICAL_DELIVERY_WORKDAYS);
+  const delivery = `<tr>
     <td style="padding:14px 24px 0 24px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${ZINC};border-radius:8px;">
         <tr>
           <td style="padding:14px 16px;font-family:${FONT};font-size:13px;line-height:1.6;color:${MUTED};">
             ${escapeHtml(t("deliveryHeading"))}<br>
             <span style="font-size:15px;font-weight:700;color:${INK};">${escapeHtml(
-              t("deliveryValue", {
-                date: formatDeliveryDay(doc.deliveryExpected, locale),
-              }),
+              deliveryValue,
             )}</span>
           </td>
         </tr>
       </table>
     </td>
-  </tr>`
-    : "";
+  </tr>`;
 
   const itemRows = lines
     .map(

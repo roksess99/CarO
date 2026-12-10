@@ -6,6 +6,7 @@ import { COMPANY } from "@/lib/company";
 import { formatDeliveryDay, formatPriceCents } from "@/lib/format";
 import { sendMail, type MailAttachment } from "@/lib/mail";
 import { renderAdminMail } from "./admin-mail";
+import { TYPICAL_DELIVERY_WORKDAYS } from "@/lib/shipping";
 import { LOGO_CID, renderCustomerMail } from "./customer-mail";
 import { productLabel } from "./product-label";
 import type { StoredOrder } from "./types";
@@ -185,15 +186,21 @@ export async function sendOrderNotifications(
   });
 
   // Dezelfde regel als in de HTML-versie en op de PDF, uit hetzelfde veld op
-  // de bestelling. Ontbreekt de datum, dan staat er niets — ook geen lege
-  // kop.
-  const deliveryLine = order.document.deliveryExpected
-    ? `
-${t("deliveryLine", {
-        date: formatDeliveryDay(order.document.deliveryExpected, order.locale),
-      })}
-`
-    : "";
+  // de bestelling. Ontbreekt de datum — en sinds 2026-12-10 is dat bij elke
+  // nieuwe bestelling zo, want de winkel vraagt hem niet meer op (#49) — dan
+  // staat er de gebruikelijke termijn, net als in de HTML-versie.
+  const deliveryLine = `
+${
+    order.document.deliveryExpected
+      ? t("deliveryLine", {
+          date: formatDeliveryDay(
+            order.document.deliveryExpected,
+            order.locale,
+          ),
+        })
+      : t("deliveryTypicalLine", TYPICAL_DELIVERY_WORKDAYS)
+  }
+`;
 
   const logo = await logoAttachment();
   const html = await renderCustomerMail(

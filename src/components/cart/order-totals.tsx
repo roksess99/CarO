@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { formatDeliveryDay, formatPriceCents } from "@/lib/format";
 import { vatPortionCents } from "@/lib/pricing";
-import { calculateShipping } from "@/lib/shipping";
+import { calculateShipping, TYPICAL_DELIVERY_WORKDAYS } from "@/lib/shipping";
 
 /**
  * Totaaloverzicht: subtotaal, verzendkosten en eindbedrag. Eén component
@@ -88,14 +88,19 @@ export function OrderTotals({
 
       {/* De datum van de groothandel die wij inkopen, onveranderd. Staat hier
           en niet bij de artikelen: het pakket is pas
-          compleet als de laatste regel er is (lib/catalog/delivery.ts). */}
-      {deliveryDate && (
-        <p className="mt-3 text-sm text-muted">
-          {t("deliveryExpected", {
-            date: formatDeliveryDay(deliveryDate, locale),
-          })}
-        </p>
-      )}
+          compleet als de laatste regel er is (lib/catalog/delivery.ts).
+
+          Komt er geen datum — en sinds 2026-12-10 is dat altijd, want de
+          winkel vraagt hem niet meer op (@docs/DECISIONS.md #49) — dan staat
+          hier de gebruikelijke termijn. Niets tonen zou hier erger zijn dan
+          op de productpagina: dit is het scherm waarop de klant besluit. */}
+      <p className="mt-3 text-sm text-muted">
+        {deliveryDate
+          ? t("deliveryExpected", {
+              date: formatDeliveryDay(deliveryDate, locale),
+            })
+          : t("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS)}
+      </p>
 
       {!shipping.isFree && shipping.remainingForFreeCents > 0 && (
         <p className="mt-3 rounded-md bg-surface p-3 text-sm">

@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClearCart } from "@/components/checkout/clear-cart";
 import { Link } from "@/i18n/navigation";
 import { formatDeliveryDay, formatPriceCents } from "@/lib/format";
+import { TYPICAL_DELIVERY_WORKDAYS } from "@/lib/shipping";
 import { invoiceForOrder } from "@/lib/invoices/store";
 import { productLabel } from "@/lib/orders/product-label";
 import { settleOrder } from "@/lib/orders/settle";
@@ -111,16 +112,22 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
                 wat de klant bij het afrekenen las en wat in zijn mail staat.
                 Alleen bij een geslaagde betaling — zonder bestelling valt er
                 niets te bezorgen. */}
-            {paid && order.document.deliveryExpected && (
+            {/* Draagt de bestelling een bevroren datum, dan staat die er —
+                ook nu de winkel hem niet meer opvraagt (@docs/DECISIONS.md
+                #49). Nieuwe bestellingen hebben hem niet en krijgen de
+                gebruikelijke termijn. */}
+            {paid && (
               <div className="mt-3 flex justify-between gap-4">
                 <dt className="text-muted">{t("deliveryLabel")}</dt>
                 <dd className="font-semibold">
-                  {t("deliveryValue", {
-                    date: formatDeliveryDay(
-                      order.document.deliveryExpected,
-                      locale,
-                    ),
-                  })}
+                  {order.document.deliveryExpected
+                    ? t("deliveryValue", {
+                        date: formatDeliveryDay(
+                          order.document.deliveryExpected,
+                          locale,
+                        ),
+                      })
+                    : t("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS)}
                 </dd>
               </div>
             )}
