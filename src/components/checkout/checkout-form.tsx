@@ -20,6 +20,7 @@ import {
   saveCheckoutDetails,
 } from "@/lib/checkout/storage";
 import { formatDeliveryDay } from "@/lib/format";
+import { TYPICAL_DELIVERY_WORKDAYS } from "@/lib/shipping";
 import { countStat } from "@/lib/stats/send";
 
 type FieldErrors = Partial<Record<CheckoutField, string>>;
@@ -306,13 +307,13 @@ export function CheckoutForm({
             wordt door beide API's van de groothandel genegeerd (GEMETEN,
             @docs/DECISIONS.md #27) — maar wél het aantal, en dat staat vast
             zodra de klant hier is. */}
-        {leverdatum && (
-          <p className="text-sm text-muted">
-            {tTotals("deliveryExpected", {
-              date: formatDeliveryDay(leverdatum, locale),
-            })}
-          </p>
-        )}
+        <p className="text-sm text-muted">
+          {leverdatum
+            ? tTotals("deliveryExpected", {
+                date: formatDeliveryDay(leverdatum, locale),
+              })
+            : tTotals("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS)}
+        </p>
       </div>
 
       {/* Echt `disabled`, bij uitzondering op de regel in

@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { filterValueLabel } from "@/lib/catalog/filter-values";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { DeliveryOnRequest } from "@/components/catalog/delivery-on-request";
+import { SUPPLIER_DELIVERY_DATES } from "@/lib/catalog/delivery";
 import { DiscountBadge } from "@/components/discount-badge";
 import { OldPrice } from "@/components/old-price";
 import { AddToCartWithQuantity } from "@/components/cart/add-to-cart-with-quantity";
@@ -388,29 +389,36 @@ export default async function ProductPage({ params }: Props) {
               )}
             </div>
 
-            {/* De gebruikelijke levertijd staat er meteen — met "meestal"
-                erbij, want het is een indicatie en geen datum (#42). De
-                échte datum van de groothandel komt pas als de bezoeker erom
-                vraagt, en vervangt dan deze regel: twee levertijden naast
-                elkaar laten de klant kiezen welke klopt.
+            {/* De gebruikelijke levertijd — met "meestal" erbij, want het is
+                een indicatie en geen datum (#42).
 
-                **Die knop is geen gemak maar een kostenpost.** De aanroep
-                erachter is de enige in de hele winkel waar de groothandel per
-                verzoek voor rekent (één cent), en tot 2026-12-10 deed de
-                pagina hem voor élke bezoeker — ook voor de bot die 's nachts
-                de catalogus afliep (@docs/DECISIONS.md #47). De datum geldt
-                voor één stuk; bestelt de klant er meer dan die partij heeft,
-                dan schuift hij op, en dat rekent de winkelwagen opnieuw uit
-                (lib/catalog/delivery.ts). */}
-            <DeliveryOnRequest
-              familySlug={familyParam}
-              partSlug={partSlug}
-              locale={locale}
-              typical={t("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS)}
-              label={t("deliveryAsk")}
-              busyLabel={t("deliveryAsking")}
-              noDateLabel={t("deliveryNoDate")}
-            />
+                **De knop ernaast verschijnt alleen als de winkel de datum
+                nog bij de groothandel opvraagt**, en dat doet hij sinds
+                2026-12-10 niet (`SUPPLIER_DELIVERY_DATES`, winkelkeuze van de
+                eigenaar, @docs/DECISIONS.md #49). Zonder deze controle zou er
+                een knop staan die altijd "geen datum" antwoordt — een knop
+                die niets oplevert leest als een storing
+                (.claude/rules/frontend.md).
+
+                Staat de schakelaar weer aan, dan is dit het gedrag van #47
+                terug: de klant vraagt de datum op met een klik, en een
+                crawler drukt niet op een knop. Die aanroep is de enige in de
+                hele winkel waar de groothandel per verzoek voor rekent. */}
+            {SUPPLIER_DELIVERY_DATES ? (
+              <DeliveryOnRequest
+                familySlug={familyParam}
+                partSlug={partSlug}
+                locale={locale}
+                typical={t("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS)}
+                label={t("deliveryAsk")}
+                busyLabel={t("deliveryAsking")}
+                noDateLabel={t("deliveryNoDate")}
+              />
+            ) : (
+              <p className="mt-2 text-sm">
+                {t("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS)}
+              </p>
+            )}
 
             <p className="mt-3 text-sm text-muted">
               {t("shippingLine", {

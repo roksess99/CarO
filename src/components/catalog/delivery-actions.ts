@@ -2,7 +2,10 @@
 
 import { getTranslations } from "next-intl/server";
 import { routing } from "@/i18n/routing";
-import { expectedDelivery } from "@/lib/catalog/delivery";
+import {
+  expectedDelivery,
+  SUPPLIER_DELIVERY_DATES,
+} from "@/lib/catalog/delivery";
 import { familyFromSlug } from "@/lib/catalog/families";
 import { loadPartBySlug } from "@/lib/catalog/lookup";
 import { formatDeliveryDay } from "@/lib/format";
@@ -89,6 +92,15 @@ export async function requestDelivery(
     text: t("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS),
     exact: false,
   };
+
+  // **Eerst de schakelaar, vóór het opzoeken.** De knop die deze actie
+  // aanroept staat er niet meer zolang `SUPPLIER_DELIVERY_DATES` uit staat,
+  // maar een Server Action is een eigen ingang: wie het adres kent roept hem
+  // alsnog aan. Zonder deze regel zou dat `loadPartBySlug` kosten — een
+  // verzoek bij de groothandel voor een antwoord dat toch de vaste termijn
+  // wordt. Precies het soort overgebleven pad dat deze winkel al eens geld
+  // heeft gekost (@docs/DECISIONS.md #47, #49).
+  if (!SUPPLIER_DELIVERY_DATES) return geen;
 
   if (typeof familySlug !== "string" || typeof partSlug !== "string") {
     return geen;

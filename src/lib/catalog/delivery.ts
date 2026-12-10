@@ -34,6 +34,34 @@ import type { Part } from "./types";
  *   wordt 9 oktober bij de volgende. Daarom hoort het aantal in de aanvraag.
  */
 
+/**
+ * Vraagt de winkel de leverdatum nog op bij de groothandel?
+ *
+ * **Staat sinds 2026-12-10 uit — tijdelijk, winkelkeuze van de eigenaar**
+ * (@docs/DECISIONS.md #49). Zolang dit `false` is gaat er geen enkel verzoek
+ * naar het `distributors`-adres, en dat is het enige adres waar Alzura per
+ * verzoek voor rekent. De winkel toont overal de gebruikelijke termijn van 2
+ * tot 3 werkdagen.
+ *
+ * **Dit is met opzet één schakelaar en geen opruiming.** De eigenaar wil de
+ * datum later terugvragen; alles eromheen — de knop, de Server Action, het
+ * dagbudget, de snelheidsrem — blijft daarom staan en werkt weer zodra hier
+ * `true` staat. Eén regel om, opnieuw bouwen, klaar.
+ *
+ * Twee dingen om te weten als je hem omzet:
+ *
+ * - **Er hoort niets anders mee te veranderen.** Elke plek die de datum toont
+ *   kan al zonder: de pagina's vallen terug op de vaste termijn en de factuur
+ *   en de mail laten de regel staan die bij die bestelling hoort. Dat was al
+ *   zo voordat deze schakelaar bestond, want de groothandel gaf niet voor elk
+ *   artikel een datum.
+ * - **Bestellingen van vóór vandaag houden hun bevroren datum.** Die staat op
+ *   het orderdocument en wordt niet opnieuw opgehaald; 11 van de 15
+ *   bestellingen dragen er een. Een bevroren waarde herschrijf je niet omdat
+ *   de regel erna veranderde (@docs/DECISIONS.md #3, #27).
+ */
+export const SUPPLIER_DELIVERY_DATES = false;
+
 /** Eén uur: de datums schuiven per dag, niet per minuut */
 const CACHE_MS = 60 * 60_000;
 
@@ -110,6 +138,9 @@ export async function expectedDelivery(
   part: Pick<Part, "id" | "family" | "sellerId">,
   quantity = 1,
 ): Promise<string | null> {
+  // De schakelaar staat hier en niet bij de aanroepers: zo is er één plek
+  // waar dit uit kan, en kan geen enkele pagina er per ongeluk omheen.
+  if (!SUPPLIER_DELIVERY_DATES) return null;
   if (part.sellerId === undefined) return null;
 
   const key = `${part.family}:${part.id}:${quantity}`;

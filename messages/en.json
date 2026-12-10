@@ -596,7 +596,8 @@
       "minSpend": "Your order does not reach the minimum for this code.",
       "onlyDiscounted": "This code does not apply to items that are already on sale."
     },
-    "deliveryExpected": "Expected delivery: around {date}."
+    "deliveryExpected": "Expected delivery: around {date}.",
+    "deliveryTypical": "Expected delivery: usually within {min} to {max} working days."
   },
   "checkout": {
     "metaTitle": "Checkout — CaroParts",
@@ -675,7 +676,8 @@
     "deliveryValue": "around {date}",
     "invoiceNumber": "Invoice number",
     "shipping": "Shipping",
-    "freeShipping": "Free"
+    "freeShipping": "Free",
+    "deliveryTypical": "usually within {min} to {max} working days"
   },
   "orderMail": {
     "customerSubject": "Confirmation of your order {reference}",
@@ -706,9 +708,11 @@
       "vatNumber": "VAT {value}",
       "returnsLink": "Start a return",
       "deliveryHeading": "Expected delivery",
-      "deliveryValue": "around {date}"
+      "deliveryValue": "around {date}",
+      "deliveryTypicalValue": "usually within {min} to {max} working days"
     },
-    "deliveryLine": "Expected delivery: around {date}."
+    "deliveryLine": "Expected delivery: around {date}.",
+    "deliveryTypicalLine": "Expected delivery: usually within {min} to {max} working days."
   },
   "trackingMail": {
     "subject": "Your order {reference} is on its way",

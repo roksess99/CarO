@@ -7,6 +7,7 @@ import {
 } from "pdf-lib";
 import { companyValue } from "../company";
 import { formatPriceCents } from "../format";
+import { TYPICAL_DELIVERY_WORKDAYS } from "../shipping";
 import type { OrderDocument, OrderDocumentLine } from "./order-document";
 
 // Orderbevestiging als PDF. Alle bedragen komen kant-en-klaar uit
@@ -238,11 +239,17 @@ function drawParties(ctx: Ctx, order: OrderDocument): void {
       // De schatting zoals hij gold bij het bestellen. Staat in dit blok en
       // niet bij de totalen: het gaat over de bezorging, niet over geld. Met
       // "rond" ervoor, want het blijft de datum van de groothandel.
+      //
+      // Draagt de bestelling geen datum — sinds 2026-12-10 bij elke nieuwe,
+      // want de winkel vraagt hem niet meer op (@docs/DECISIONS.md #49) — dan
+      // staat hier de gebruikelijke termijn. Deze regel is Nederlands en
+      // blijft dat: dit document is de factuur, en die is Nederlandstalig
+      // (de rest van dit bestand ook).
       order.deliveryExpected
         ? `Verwachte levering: rond ${dateFormatter.format(
             new Date(`${order.deliveryExpected}T12:00:00`),
           )}`
-        : "",
+        : `Verwachte levering: meestal binnen ${TYPICAL_DELIVERY_WORKDAYS.min} tot ${TYPICAL_DELIVERY_WORKDAYS.max} werkdagen`,
     ],
   );
 

@@ -596,7 +596,8 @@
       "minSpend": "Je bestelling haalt het minimumbedrag van deze code niet.",
       "onlyDiscounted": "Deze code geldt niet op artikelen die al in de aanbieding zijn."
     },
-    "deliveryExpected": "Verwachte levering: rond {date}."
+    "deliveryExpected": "Verwachte levering: rond {date}.",
+    "deliveryTypical": "Verwachte levering: meestal binnen {min} tot {max} werkdagen."
   },
   "checkout": {
     "metaTitle": "Afrekenen — CaroParts",
@@ -675,7 +676,8 @@
     "deliveryValue": "rond {date}",
     "invoiceNumber": "Factuurnummer",
     "shipping": "Verzendkosten",
-    "freeShipping": "Gratis"
+    "freeShipping": "Gratis",
+    "deliveryTypical": "meestal binnen {min} tot {max} werkdagen"
   },
   "orderMail": {
     "customerSubject": "Bevestiging van je bestelling {reference}",
@@ -706,9 +708,11 @@
       "vatNumber": "Btw {value}",
       "returnsLink": "Retour aanmelden",
       "deliveryHeading": "Verwachte levering",
-      "deliveryValue": "rond {date}"
+      "deliveryValue": "rond {date}",
+      "deliveryTypicalValue": "meestal binnen {min} tot {max} werkdagen"
     },
-    "deliveryLine": "Verwachte levering: rond {date}."
+    "deliveryLine": "Verwachte levering: rond {date}.",
+    "deliveryTypicalLine": "Verwachte levering: meestal binnen {min} tot {max} werkdagen."
   },
   "trackingMail": {
     "subject": "Je bestelling {reference} is onderweg",

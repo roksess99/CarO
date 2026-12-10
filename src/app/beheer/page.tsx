@@ -10,6 +10,7 @@ import {
 } from "@/lib/admin/roles";
 import { requireAdmin } from "@/lib/admin/session";
 import { supplierBudgetToday } from "@/lib/catalog/budget";
+import { SUPPLIER_DELIVERY_DATES } from "@/lib/catalog/delivery";
 import { catalogHealth } from "@/lib/catalog/health";
 import { invoiceBreakdown, totalsByYear } from "@/lib/invoices/store";
 import { paymentsHealth, paymentsPossible } from "@/lib/payments";
@@ -271,9 +272,11 @@ export default async function BeheerPage({
           </h2>
           <p className="mt-2 text-sm text-muted tabular-nums">
             {budget.used} van {budget.max} betaalde aanroepen (1 cent per stuk).
-            {budget.used >= budget.max
-              ? " Het dagbudget is op: de winkel toont tot morgen geen verwachte leverdatum meer. De rest van de winkel werkt gewoon."
-              : " Alleen de verwachte leverdatum kost geld; de rest van de catalogus is gratis."}
+            {!SUPPLIER_DELIVERY_DATES
+              ? " De winkel vraagt sinds 10 december geen leverdatum meer op bij de groothandel, dus dit blijft op nul staan. Overal staat nu de vaste termijn van 2 tot 3 werkdagen."
+              : budget.used >= budget.max
+                ? " Het dagbudget is op: de winkel toont tot morgen geen verwachte leverdatum meer. De rest van de winkel werkt gewoon."
+                : " Alleen de verwachte leverdatum kost geld; de rest van de catalogus is gratis."}
           </p>
         </div>
       )}

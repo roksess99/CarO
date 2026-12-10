@@ -5225,3 +5225,81 @@ Daarom allebei tegen de echte dienst:
 **Let op bij de deploy: mysql2 3.26.5 was tien uur oud toen hij hier
 binnenkwam.** Een verse patch draagt zijn eigen risico. `pnpm db:check` is de
 controle die dat afvangt, en die hoort ná de deploy nog een keer te draaien.
+
+---
+
+## 49. De leverdatum komt voorlopig niet meer van de groothandel — WINKELKEUZE 2026-12-10
+
+De eigenaar: de verwachte datum hoeft niet meer bij Alzura opgevraagd te
+worden; overal mag gewoon 2 tot 3 werkdagen staan. **Tijdelijk** — hij wil hem
+later terugvragen.
+
+Daarmee gaat het laatste betaalde verkeer naar de groothandel op nul. Dat was
+het `distributors`-adres, één cent per verzoek, en de enige post op de rekening
+van de leverancier (#47).
+
+### Een schakelaar, geen opruiming
+
+`SUPPLIER_DELIVERY_DATES` in `lib/catalog/delivery.ts` staat op `false`.
+Alles eromheen blijft staan en werkt weer zodra die regel `true` wordt: de
+knop op de productpagina, de Server Action erachter, het dagbudget, de
+snelheidsrem en het plafond.
+
+**Dat "tijdelijk" is precies waarom het zo gebouwd is.** De eerste opzet was
+de hele keten weghalen — vijf bestanden, inclusief `budget.ts`, dat zonder
+betaalde aanroep niets meer bewaakt. Dat is teruggedraaid toen bleek dat het
+om een pauze ging: code die over een maand terug moet, verwijder je niet, want
+dan bouw je hem opnieuw en maak je de fouten opnieuw.
+
+De schakelaar zit **in `expectedDelivery()` zelf** en niet bij de aanroepers.
+Eén plek waar dit uit kan, en geen pagina die er per ongeluk omheen gaat.
+
+### Wat er wél moest veranderen
+
+Elke plek die de datum toont kon al zonder — de groothandel gaf niet voor elk
+artikel een datum. Maar "zonder datum" betekende daar **niets tonen**, en de
+eigenaar vroeg om 2 tot 3 werkdagen *overal*. Dat is er nu:
+
+| Waar | Zonder bevroren datum |
+|---|---|
+| Productpagina | "Meestal binnen 2 tot 3 werkdagen bezorgd." |
+| Winkelwagen en afrekenen | "Verwachte levering: meestal binnen 2 tot 3 werkdagen." |
+| Statuspagina na betalen | idem, bij het kopje Verwachte levering |
+| Bevestigingsmail (HTML én tekst) | idem, in hetzelfde blok als de datum stond |
+| Factuur-PDF | "Verwachte levering: meestal binnen 2 tot 3 werkdagen" |
+
+**De knop verdwijnt mét de schakelaar**, en dat is geen cosmetica: zou hij
+blijven staan, dan antwoordt hij altijd de zin die er al stond. Een knop die
+niets oplevert leest als een storing (.claude/rules/frontend.md).
+
+**De Server Action erachter stopt er ook mee, vóór het opzoeken.** Een Server
+Action is een eigen ingang: wie het adres kent roept hem aan, knop of niet.
+Zonder die regel zou zo'n aanroep alsnog een `loadPartBySlug` kosten — een
+verzoek bij de groothandel voor een antwoord dat tóch de vaste termijn wordt.
+Dat is exact het soort overgebleven pad dat deze winkel al eens geld kostte.
+
+### Oude bestellingen houden hun datum
+
+GEMETEN 2026-12-10: **11 van de 15 bestellingen dragen een bevroren
+`deliveryExpected`**. Die blijven hem tonen op de factuur, in de mail en op
+de statuspagina. Een bevroren waarde herschrijf je niet omdat de regel erna
+veranderde — dezelfde reden waarom een factuur van september nog
+"Car Parts A-Z" draagt (#3, #27).
+
+Beide gevallen zijn gerenderd op een echte bestelling:
+
+| Bestelling | Mail | Factuur |
+|---|---|---|
+| CARO-20260920-YRNQ (geen datum) | "meestal binnen 2 tot 3 werkdagen" | idem |
+| CARO-20261111-U61E (mét datum) | "rond dinsdag 17 november" | "rond 17 november 2026" |
+
+### Wat dit kost, eerlijk
+
+De datum was scherper dan een termijn: hij kwam van de groothandel die wij
+voor dát artikel inkopen, en hij schoof op bij een groter aantal (#27). Dat
+verdwijnt. Wat ervoor terugkomt is dat de winkel de leverancier niets meer
+kost en zijn limiet niet meer kan raken via deze weg.
+
+Het dashboard zegt het er ook bij: de tegel "Leverancierskosten vandaag"
+blijft op nul staan en vermeldt waarom, zodat die nul niet gelezen wordt als
+een teller die stuk is.
