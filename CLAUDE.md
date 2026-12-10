@@ -180,7 +180,13 @@ pnpm build        # moet slagen voor elke commit; bouwt met **webpack**,
 # inclusief het voorrenderen. Daarna weghalen (@docs/DECISIONS.md #46).
 pnpm lint
 pnpm typecheck    # tsc --noEmit
-pnpm audit        # kwetsbaarheden; moet nul zijn (@docs/DECISIONS.md #23)
+pnpm audit        # kwetsbaarheden; moet nul zijn (@docs/DECISIONS.md #23).
+                  # LET OP: dit leest de npm-database en loopt dagen achter op
+                  # GHSA. De scan van Hostinger meldde 2026-12-10 zeven
+                  # adviezen die hier nul gaven, waaronder een SQL-injectie in
+                  # mysql2. Meldt die scan iets dat de audit niet kent, toets
+                  # het dan op de uitgiftedatum van het pakket en niet op het
+                  # zwijgen van de audit (@docs/DECISIONS.md #48).
 pnpm mail:check   # SMTP los van de site testen (--send stuurt een bericht)
 pnpm stripe:check # test- of live-sleutel, `charges_enabled` en wat de
                   # verificatie nog vraagt; foutcode als er niet geïnd kan

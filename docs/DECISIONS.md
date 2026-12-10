@@ -5149,3 +5149,79 @@ plafond het werk doen — en dat laatste is sinds vandaag ook zo gebouwd.
   nagekeken en het hoort bij de volgende deploy gemeten te worden.
 - **Het landfilter in de code doet mogelijk niets** zolang `CARO_GEO_HEADER`
   niet bekend is (zie hierboven).
+
+---
+
+## 48. Zeven kwetsbaarheden die `pnpm audit` niet kent — OPGELOST 2026-12-10
+
+Gevonden bij het nalopen van de instellingen bij Hostinger, zes dagen na de
+ronde van #46. De scanner daar meldde zeven nieuwe kwetsbaarheden, allemaal
+gepubliceerd tussen 6 en 10 december — dus ná die ronde.
+
+| Pakket | Ernst | Wat |
+|---|---|---|
+| mysql2 3.26.1 | **Hoog** | **SQL-injectie in `query()`** als de server een andere tekenset leest dan mysql2 codeert |
+| mysql2 | Hoog | `constructor` als tabelnaam in `nestTables` overschrijft `Object` |
+| js-yaml 4.3.2 | Hoog | ongecontroleerd geheugengebruik |
+| mysql2 | Matig | onbegrensde pakketbuffer over het gecomprimeerde protocol |
+| mysql2 | Matig | ontbrekende pakketgrenscontrole in `readBuffer()` |
+| nodemailer 10.6.3 | Matig | eigen inloggegevens blijven meegaan bij een redirect naar een ander domein |
+| mysql2 | Onbekend | commando's worden verwerkt vóór `authCallback` de handshake goedkeurt |
+
+### `pnpm audit` zei nul, en dat is hier geen tegenspraak
+
+Dit is de les van dit hoofdstuk, want #23 stelde `pnpm audit` juist als maat.
+**Die maat heeft een gat van enkele dagen.** `pnpm audit` leest de
+npm-database; Hostinger leest GHSA rechtstreeks. Een advies van gisteren staat
+wél in de ene en nog niet in de andere.
+
+Ook via OSV nagekeken (GitHits, bron op 2026-12-10 10:08 als actueel gemeld):
+**geen van de zeven GHSA-nummers was daar te vinden.** Acht andere
+mysql2-adviezen wel, tot en met CVE-2026-139877 van 30 november. De pijplijn
+werkt dus; hij loopt alleen achter.
+
+**Wat het alsnog bevestigde waren de uitgiftedata van de pakketten zelf:**
+
+| | |
+|---|---|
+| mysql2 3.26.2, 3.26.3, 3.26.4 | alle drie op **9 december**, binnen vijf uur |
+| mysql2 3.26.5 | 10 december 00:35 |
+| js-yaml 4.3.3 | 6 december — de dag van dat advies |
+| nodemailer 10.6.6 | 9 december — de dag van dat advies |
+
+Drie patches van hetzelfde pakket binnen vijf uur is geen onderhoud. Dat
+patroon, plus data die exact samenvallen met de adviezen, is het bewijs dat
+hier hoorde te volstaan — en het is een bruikbaardere toets dan wachten tot
+`pnpm audit` bijtrekt.
+
+**Werkregel die eruit volgt:** `pnpm audit` blijft de ondergrens vóór een
+commit, maar de scan van Hostinger is de bovengrens. Meldt die iets dat
+`pnpm audit` niet kent, toets het dan op de uitgiftedata van het pakket en
+niet op het zwijgen van de audit.
+
+### Wat er gedaan is
+
+mysql2 → 3.26.5, nodemailer → 10.6.6, en de override js-yaml@4 → ^4.3.3.
+Alle drie binnen hetzelfde hoofdnummer, dus zonder breuk.
+
+**De SQL-injectie is de reden dat dit niet kon wachten.** Elke bestelling,
+factuur, kortingscode en beheerderssessie van deze winkel loopt door mysql2.
+
+**De auto-fix van Hostinger is géén oplossing.** Die herstelt wat er op de
+server staat, niet `package.json` en de lockfile — de eerstvolgende deploy zet
+de kwetsbare versie terug. Het hoort in de code en daarom staat het hier.
+
+### Hoe het nagekeken is
+
+`pnpm audit` nul, typecheck en lint groen, en een volledige build op mockdata.
+Maar dat toetst de nieuwe pakketten niet; die praten met de buitenwereld.
+Daarom allebei tegen de echte dienst:
+
+| | |
+|---|---|
+| `pnpm db:check` (mysql2 3.26.5 → MariaDB bij Hostinger) | "Database in orde", alle tabellen geteld |
+| `pnpm mail:check` (nodemailer 10.6.6 → smtp.hostinger.com:465) | "Verbinding en aanmelding gelukt" |
+
+**Let op bij de deploy: mysql2 3.26.5 was tien uur oud toen hij hier
+binnenkwam.** Een verse patch draagt zijn eigen risico. `pnpm db:check` is de
+controle die dat afvangt, en die hoort ná de deploy nog een keer te draaien.
