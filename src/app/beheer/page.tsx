@@ -9,6 +9,7 @@ import {
   ROLE_LABELS,
 } from "@/lib/admin/roles";
 import { requireAdmin } from "@/lib/admin/session";
+import { supplierBudgetToday } from "@/lib/catalog/budget";
 import { catalogHealth } from "@/lib/catalog/health";
 import { invoiceBreakdown, totalsByYear } from "@/lib/invoices/store";
 import { paymentsHealth, paymentsPossible } from "@/lib/payments";
@@ -107,7 +108,7 @@ export default async function BeheerPage({
   // De retourcijfers zijn optellingen zonder klantgegevens en horen bij de
   // omzet: wie de omzet mag zien, hoort te zien wat er weer af ging. De
   // aanvragen zelf (met naam en artikel) blijven achter `retouren` zitten.
-  const [totals, recent, returns, stats, catalogus, betalen, facturen] =
+  const [totals, recent, returns, stats, catalogus, betalen, facturen, budget] =
     await Promise.all([
       magOmzet || magBestellingen ? orderTotals() : null,
       magBestellingen ? listOrders({ limit: 10 }) : null,
@@ -122,6 +123,9 @@ export default async function BeheerPage({
       // Facturen per jaar en maand: één query, en alleen voor wie de omzet mag
       // zien. Niet ophalen is iets anders dan verbergen (@docs/DECISIONS.md #19).
       magOmzet ? invoiceBreakdown() : null,
+      // Wat de groothandel vandaag al gerekend heeft. Leest de database en
+      // niet het geheugen van dit proces; `null` als de database wegvalt.
+      supplierBudgetToday(),
     ]);
 
   const nav = NAV.filter((item) => can(admin.role, item.needs));
@@ -230,6 +234,46 @@ export default async function BeheerPage({
               ? "Dat blijft zo zolang Stripe je gegevens wil verifiëren. Log in op het Stripe-dashboard en rond af wat hij vraagt."
               : "Kijk de sleutel na in de omgevingsvariabelen; na een wijziging moet de site opnieuw gebouwd en herstart worden."}{" "}
             Controleren kan met <code className="font-mono">pnpm stripe:check</code>.
+          </p>
+        </div>
+      )}
+
+      {/* Wat de groothandel ons vandaag in rekening brengt.
+          GEMETEN 2026-12-09: `distributors` is het enige adres van Alzura
+          waar per verzoek voor betaald wordt — één cent — en een botaanval
+          liep er twee dagen lang 1.684 keer doorheen zonder dat iemand het
+          zag (@docs/DECISIONS.md #47). Daarom staat het getal hier ook als
+          er niets aan de hand is: dát is wat het die twee dagen had
+          voorkomen. Voor elke rol zichtbaar, net als de catalogus — dit is
+          geen rechtenkwestie maar een rekening. */}
+      {budget && (
+        <div
+          className={
+            budget.used >= budget.max
+              ? "mt-6 rounded-lg border border-danger bg-background p-4"
+              : "mt-6 rounded-lg border border-border bg-background p-4"
+          }
+        >
+          <h2
+            className={
+              budget.used >= budget.max
+                ? "font-semibold text-danger"
+                : "font-semibold"
+            }
+          >
+            {/* `budget.used` is een áántal aanroepen, en het gaat hier door
+                een bedragformatteerder. Dat is geen vergissing: het tarief is
+                precies één cent per aanroep, dus het getal ís het aantal
+                centen. Verandert dat tarief ooit, dan moet hier een
+                vermenigvuldiging bij — en dan valt het op doordat deze
+                opmerking er staat. */}
+            Leverancierskosten vandaag: {formatPriceCents(budget.used)}
+          </h2>
+          <p className="mt-2 text-sm text-muted tabular-nums">
+            {budget.used} van {budget.max} betaalde aanroepen (1 cent per stuk).
+            {budget.used >= budget.max
+              ? " Het dagbudget is op: de winkel toont tot morgen geen verwachte leverdatum meer. De rest van de winkel werkt gewoon."
+              : " Alleen de verwachte leverdatum kost geld; de rest van de catalogus is gratis."}
           </p>
         </div>
       )}

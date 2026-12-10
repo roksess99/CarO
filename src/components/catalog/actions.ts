@@ -6,6 +6,10 @@ import {
   maintenanceGroup,
   partGroups,
 } from "@/lib/catalog/wearparts-provider";
+import { callerKey, withinLimit } from "@/lib/rate-limit";
+
+/** Zestig per uur: ruim voor iemand die de menu's doorloopt, krap voor een script */
+const LIMIT = { bucket: "snelmenu", max: 60, windowMs: 60 * 60_000 };
 
 export interface QuickLinkChild {
   /** URL-segment, inclusief het id achteraan */
@@ -37,6 +41,12 @@ export async function quickLinkChildrenAction(
   carId: number,
   key: string,
 ): Promise<QuickLinkMenu> {
+  // Drie aanroepen of meer per uitklap: de hoofdgroep, zijn kinderen en de
+  // tellingen daarover. Een leeg menu is hetzelfde als "deze auto heeft die
+  // groep niet", en dat geval bestond al (een McLaren heeft er twee onder
+  // Filter, een Citroën zeven).
+  if (!withinLimit(await callerKey(), LIMIT)) return { slug: null, children: [] };
+
   const parent = await maintenanceGroup(carId, key);
   if (!parent) return { slug: null, children: [] };
 

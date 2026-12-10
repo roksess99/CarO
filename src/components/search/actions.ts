@@ -9,6 +9,20 @@ import {
 } from "@/lib/catalog/families";
 import { getCatalogProvider } from "@/lib/catalog/provider";
 import { searchParts } from "@/lib/catalog/wearparts-provider";
+import { callerKey, withinLimit } from "@/lib/rate-limit";
+
+/**
+ * **Dit is de duurste ingang van de winkel.** Eén aanroep raakt alle vier de
+ * families, dus vier verzoeken bij de leverancier — op een limiet van honderd
+ * per minuut voor de héle winkel. De debounce van 350 ms zit in de browser en
+ * een script heeft die niet, dus zonder deze rem is dit een goedkopere manier
+ * om de koppeling om te duwen dan pagina's crawlen (@docs/DECISIONS.md #47).
+ *
+ * Ruim voor een mens: dertig per minuut zijn zo'n zes zoekopdrachten, want
+ * tijdens het typen gaan er een paar per term de deur uit.
+ */
+const PER_MINUUT = { bucket: "zoek-minuut", max: 30, windowMs: 60_000 };
+const PER_UUR = { bucket: "zoek-uur", max: 300, windowMs: 60 * 60_000 };
 
 /** Kortste term die we accepteren; korter levert alleen ruis op */
 const MIN_TERM_LENGTH = 3;
@@ -46,6 +60,12 @@ export async function searchSuggestionsAction(
 ): Promise<SearchSuggestion[]> {
   const trimmed = term.trim();
   if (trimmed.length < MIN_TERM_LENGTH) return [];
+
+  // Geweigerd is hetzelfde antwoord als "niets gevonden": de zoekbalk hoort
+  // gewoon te blijven werken, alleen zonder suggesties — het formulier
+  // eronder brengt de bezoeker nog steeds op de zoekpagina.
+  const wie = await callerKey();
+  if (!withinLimit(wie, PER_MINUUT) || !withinLimit(wie, PER_UUR)) return [];
 
   const targetLocale = routing.locales.includes(locale as Locale)
     ? (locale as Locale)

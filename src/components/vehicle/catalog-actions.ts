@@ -5,6 +5,14 @@ import {
   vehicleModels,
   vehicleTypes,
 } from "@/lib/catalog/wearparts";
+import { callerKey, withinLimit } from "@/lib/rate-limit";
+
+/**
+ * De kiezer kost twee tot drie aanroepen per auto (merk, model, uitvoering).
+ * Zestig per uur laat een bezoeker gerust twintig auto's doorbladeren en
+ * houdt een script dat de hele TecDoc-boom wil oogsten tegen.
+ */
+const LIMIT = { bucket: "autokiezer", max: 60, windowMs: 60 * 60_000 };
 
 /**
  * De autokiezer zonder kenteken, gevoed door TecDoc (Wearparts-API).
@@ -39,6 +47,9 @@ async function modelIdByName(
 }
 
 export async function modelsForMakeAction(make: string): Promise<string[]> {
+  // Een lege lijst is hier het eerlijke antwoord: de keuzelijst blijft
+  // staan en de bezoeker kan nog steeds een kenteken invullen.
+  if (!withinLimit(await callerKey(), LIMIT)) return [];
   const manuId = await makeIdByName(make);
   if (manuId === null) return [];
   // Dubbele modelnamen bestaan (verschillende bouwperioden); de keuzelijst
@@ -66,6 +77,9 @@ export async function typesForModelAction(
   make: string,
   model: string,
 ): Promise<VehicleTypeOption[]> {
+  // Een lege lijst is hier het eerlijke antwoord: de keuzelijst blijft
+  // staan en de bezoeker kan nog steeds een kenteken invullen.
+  if (!withinLimit(await callerKey(), LIMIT)) return [];
   const manuId = await makeIdByName(make);
   if (manuId === null) return [];
   const modelId = await modelIdByName(manuId, model);

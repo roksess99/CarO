@@ -22,6 +22,10 @@ import { saveOrder } from "@/lib/orders/store";
 import { bump } from "@/lib/stats/store";
 import type { StoredOrder } from "@/lib/orders/types";
 import { SITE_URL } from "@/lib/site";
+import { callerKey, withinLimit } from "@/lib/rate-limit";
+
+/** Zie de opmerking bij de aanroep: bewust pas ná de adrescontrole */
+const BETAAL_LIMIT = { bucket: "betalen", max: 20, windowMs: 60 * 60_000 };
 
 /**
  * De bestelling aanmaken en de klant naar het betaalscherm sturen.
@@ -121,6 +125,15 @@ export async function startPayment(
   if (!Array.isArray(rawItems)) return { ok: false, error: "emptyCart" };
   const items = rawItems.filter((item): item is CartItem => isValidCartItem(item));
   if (items.length === 0) return { ok: false, error: "emptyCart" };
+
+  // **De rem staat hier en niet bovenaan**: een klant die zijn adres verkeerd
+  // invult hoort geen poging te verspelen. Vanaf dit punt wordt het menens —
+  // prijzen opnieuw ophalen bij de leverancier, een rij in `orders`, een
+  // sessie bij Stripe. Twintig per uur is ver voorbij wat een mens nodig
+  // heeft, ook met een mislukte betaling die hij opnieuw probeert.
+  if (!withinLimit(await callerKey(), BETAAL_LIMIT)) {
+    return { ok: false, error: "failed" };
+  }
 
   const locale = resolveLocale(rawLocale);
 

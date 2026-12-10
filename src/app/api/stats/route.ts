@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { callerKey, withinLimit } from "@/lib/rate-limit";
 import { bumpMany } from "@/lib/stats/store";
-import { cleanLabel, isStatMetric } from "@/lib/stats/types";
+import { cleanLabel, isPublicMetric } from "@/lib/stats/types";
 
 /**
  * Het ontvangstadres van de eigen tellers.
@@ -54,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
   const events = raw.slice(0, 4).flatMap((item) => {
     if (typeof item !== "object" || item === null) return [];
     const { e, l } = item as { e?: unknown; l?: unknown };
-    return isStatMetric(e) ? [{ metric: e, label: cleanLabel(l) }] : [];
+    return isPublicMetric(e) ? [{ metric: e, label: cleanLabel(l) }] : [];
   });
   if (events.length === 0) return geen();
 

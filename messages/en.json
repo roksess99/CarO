@@ -544,7 +544,10 @@
     },
     "shippingLine": "Shipping {shipping} — free from {freeFrom}",
     "guidesTitle": "Help with choosing",
-    "deliveryTypical": "Usually delivered within {min} to {max} working days."
+    "deliveryTypical": "Usually delivered within {min} to {max} working days.",
+    "deliveryAsk": "When will this arrive?",
+    "deliveryAsking": "Looking it up…",
+    "deliveryNoDate": "The wholesaler gives no date for this item."
   },
   "cart": {
     "metaTitle": "Shopping cart — CaroParts",

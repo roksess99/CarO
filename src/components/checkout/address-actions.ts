@@ -1,6 +1,16 @@
 "use server";
 
 import { type AddressLookup, lookupAddress } from "@/lib/address/postcode-data";
+import { callerKey, withinLimit } from "@/lib/rate-limit";
+
+/**
+ * Dertig per uur. Een klant vult één bezorgadres in, hooguit twee.
+ *
+ * De dienst erachter is gratis en vraagt geen sleutel, dus er is hier geen
+ * rekening te beschermen — wél een partij die ons anders terecht afsluit, en
+ * een opzoekmachine die van postcode plus huisnummer een adressenlijst maakt.
+ */
+const LIMIT = { bucket: "postcode", max: 30, windowMs: 60 * 60_000 };
 
 /**
  * Straat en plaats opzoeken vanuit het afrekenformulier.
@@ -21,6 +31,13 @@ export async function lookupAddressAction(
   // Ruime bovengrens tegen onzin; de vorm zelf keurt de adapter
   if (postcode.length > 20 || houseNumber.length > 20) {
     return { ok: false, error: "invalidInput" };
+  }
+  // `unavailable` en niet `invalidInput`: het adres is niet fout, wij kijken
+  // alleen even niet meer. Het formulier zegt dan dat de klant straat en
+  // plaats zelf invult — precies wat er ook gebeurt als de dienst wegvalt
+  // (@docs/DECISIONS.md #11: het is een gemak, geen voorwaarde).
+  if (!withinLimit(await callerKey(), LIMIT)) {
+    return { ok: false, error: "unavailable" };
   }
   return lookupAddress(postcode, houseNumber);
 }

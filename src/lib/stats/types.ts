@@ -1,5 +1,5 @@
 /**
- * Wat we tellen, en wat niet.
+ * Wat de brówser mag tellen.
  *
  * Deze lijst is tegelijk de toegangscontrole van `/api/stats`: een naam die
  * hier niet in staat wordt geweigerd. Zonder dat is een open telader een
@@ -9,7 +9,7 @@
  * `orders`; dat is de waarheid, en een tweede telling ernaast loopt vroeg of
  * laat uit de pas.
  */
-export const STAT_METRICS = [
+export const PUBLIC_METRICS = [
   /** Eerste pagina van een bezoek: er was geen verwijzer van onze eigen site */
   "visit",
   /** Elke paginaweergave, met het soort pagina als label */
@@ -24,12 +24,28 @@ export const STAT_METRICS = [
   "payment_start",
 ] as const;
 
+/**
+ * Tellers die alleen de server zelf ophoogt.
+ *
+ * Ze staan in dezelfde tabel maar **bewust buiten de lijst hierboven**, want
+ * die lijst is wat `/api/stats` accepteert. Een bot die ons budget kan
+ * volschrijven zou het middel tegen een bot zijn — precies andersom.
+ */
+export const INTERNAL_METRICS = [
+  /** Betaalde aanroep bij de groothandel, 1 ct per stuk (`catalog/budget.ts`) */
+  "supplier_paid",
+] as const;
+
+export const STAT_METRICS = [...PUBLIC_METRICS, ...INTERNAL_METRICS] as const;
+
+export type PublicMetric = (typeof PUBLIC_METRICS)[number];
 export type StatMetric = (typeof STAT_METRICS)[number];
 
-export function isStatMetric(value: unknown): value is StatMetric {
+/** Alleen wat de browser mag sturen. Gebruikt door `/api/stats`. */
+export function isPublicMetric(value: unknown): value is PublicMetric {
   return (
     typeof value === "string" &&
-    (STAT_METRICS as ReadonlyArray<string>).includes(value)
+    (PUBLIC_METRICS as ReadonlyArray<string>).includes(value)
   );
 }
 

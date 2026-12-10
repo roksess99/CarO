@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { filterValueLabel } from "@/lib/catalog/filter-values";
 import { AvailabilityBadge } from "@/components/availability-badge";
-import { expectedDelivery } from "@/lib/catalog/delivery";
+import { DeliveryOnRequest } from "@/components/catalog/delivery-on-request";
 import { DiscountBadge } from "@/components/discount-badge";
 import { OldPrice } from "@/components/old-price";
 import { AddToCartWithQuantity } from "@/components/cart/add-to-cart-with-quantity";
@@ -29,7 +29,6 @@ import { guideSlug, guidesForPart } from "@/lib/guides";
 import { getCatalogProvider } from "@/lib/catalog/provider";
 import type { Part } from "@/lib/catalog/types";
 import {
-  formatDeliveryDay,
   formatPriceCents,
   priceCentsToDecimalString,
 } from "@/lib/format";
@@ -180,9 +179,6 @@ export default async function ProductPage({ params }: Props) {
     .then(localizeCategories);
 
   const part = await findPart(family, category, partSlug);
-  // Eén aanroep extra bij de leverancier, een uur gecacht, en alleen hier —
-  // in een productraster zou dit tientallen aanroepen per bezoeker worden.
-  const leverdatum = await expectedDelivery(part, 1);
   const t = await getTranslations("product");
   const tFamily = await getTranslations("family");
   const tFilters = await getTranslations("filters");
@@ -392,29 +388,29 @@ export default async function ProductPage({ params }: Props) {
               )}
             </div>
 
-            {/* De leverdatum van de groothandel waar wij dit inkopen,
-                onveranderd overgenomen (2026-10-09). Hij geldt voor één stuk:
-                bestelt de klant er meer dan
-                die partij heeft, dan schuift hij op — dat rekent de wagen
-                opnieuw uit (lib/catalog/delivery.ts). Komt er niets terug, dan
-                staat hier niets; een levertijd die je niet kunt onderbouwen
-                beloof je niet. */}
-            {/* Geen datum van de groothandel, dan de gebruikelijke levertijd
-                — met "meestal" erbij, want het is een indicatie en geen
-                datum (#42). Is er wél een datum, dan staat alleen die er:
-                twee levertijden naast elkaar laten de klant kiezen welke
-                klopt. */}
-            {leverdatum ? (
-              <p className="mt-2 text-sm">
-                {t("deliveryExpected", {
-                  date: formatDeliveryDay(leverdatum, locale),
-                })}
-              </p>
-            ) : (
-              <p className="mt-2 text-sm">
-                {t("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS)}
-              </p>
-            )}
+            {/* De gebruikelijke levertijd staat er meteen — met "meestal"
+                erbij, want het is een indicatie en geen datum (#42). De
+                échte datum van de groothandel komt pas als de bezoeker erom
+                vraagt, en vervangt dan deze regel: twee levertijden naast
+                elkaar laten de klant kiezen welke klopt.
+
+                **Die knop is geen gemak maar een kostenpost.** De aanroep
+                erachter is de enige in de hele winkel waar de groothandel per
+                verzoek voor rekent (één cent), en tot 2026-12-10 deed de
+                pagina hem voor élke bezoeker — ook voor de bot die 's nachts
+                de catalogus afliep (@docs/DECISIONS.md #47). De datum geldt
+                voor één stuk; bestelt de klant er meer dan die partij heeft,
+                dan schuift hij op, en dat rekent de winkelwagen opnieuw uit
+                (lib/catalog/delivery.ts). */}
+            <DeliveryOnRequest
+              familySlug={familyParam}
+              partSlug={partSlug}
+              locale={locale}
+              typical={t("deliveryTypical", TYPICAL_DELIVERY_WORKDAYS)}
+              label={t("deliveryAsk")}
+              busyLabel={t("deliveryAsking")}
+              noDateLabel={t("deliveryNoDate")}
+            />
 
             <p className="mt-3 text-sm text-muted">
               {t("shippingLine", {

@@ -3,6 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { orderProducts } from "@/lib/orders/store";
 import { reviewByToken, submitReview } from "@/lib/reviews/store";
+import { callerKey, withinLimit } from "@/lib/rate-limit";
+
+/**
+ * Het token is hier het enige bewijs, en het staat in een URL. Zonder rem is
+ * dit dus een plek om tokens te raden — elke poging kost ons bovendien een
+ * query. Twintig per uur is ruim: een klant vult dit formulier één keer in,
+ * en een paar keer opnieuw als hij een veld vergat.
+ */
+const LIMIT = { bucket: "beoordeling", max: 20, windowMs: 60 * 60_000 };
 
 export type ReviewResult = { error: string } | { ok: true } | undefined;
 
@@ -28,6 +37,12 @@ export async function saveReview(
   _previous: ReviewResult,
   formData: FormData,
 ): Promise<ReviewResult> {
+  // Vóór het opzoeken: anders kost elke gokpoging alsnog een query, en dát
+  // is precies wat deze rem moet voorkomen.
+  if (!withinLimit(await callerKey(), LIMIT)) {
+    return { error: "Te veel pogingen. Probeer het over een uur opnieuw." };
+  }
+
   const token = String(formData.get("token") ?? "");
   const review = await reviewByToken(token);
   if (!review) return { error: "Deze link klopt niet meer." };

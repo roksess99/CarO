@@ -18,6 +18,7 @@ import {
   isRealBrand,
 } from "./filter-groups";
 import { hasAssortmentFilter, isCategoryInAssortment } from "./assortment";
+import { throttledFetch } from "./throttle";
 import { type FamilySource, familySource, type ProductFamily } from "./families";
 import type {
   CatalogProvider,
@@ -457,11 +458,16 @@ async function apiGet(
     }
   }
 
-  // Server-side cache tegen de rate limit van 100 req/min
-  const res = await fetch(url, {
+  // Server-side cache tegen de rate limit van 100 req/min, plus het plafond
+  // eroverheen: de cache helpt alleen bij dezelfde URL, en een bot die
+  // telkens een andere vraagt loopt er zo omheen (@docs/DECISIONS.md #47).
+  const res = await throttledFetch(url, {
     headers: { "X-AUTH-TOKEN": token },
     next: { revalidate: revalidateSeconds },
   });
+  if (!res) {
+    throw new Error(`Tyre24 ${path}: plafond bereikt`);
+  }
   if (!res.ok) {
     throw new Error(`Tyre24 ${path}: HTTP ${res.status}`);
   }
