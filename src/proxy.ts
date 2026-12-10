@@ -168,9 +168,19 @@ export default function proxy(request: NextRequest) {
   if (oordeel.toegang === "geweigerd") {
     return weiger(oordeel.status, oordeel.reden);
   }
-  // Vóór alles: in onderhoud is er geen omleiding of taalkeuze nodig, en
-  // ook geen Server Action — die posten naar het paginapad en komen hier
-  // dus ook langs.
+  // Dan pas het onderhoud: in onderhoud is er geen omleiding of taalkeuze
+  // nodig, en ook geen Server Action — die posten naar het paginapad en komen
+  // hier dus ook langs.
+  //
+  // **Deze volgorde is de goede en geen toeval van het samenvoegen.** Een
+  // geweigerde bot hoort ook de onderhoudspagina niet te krijgen; die kost
+  // een antwoord en vertelt hem iets over de winkel. Andersom zou de
+  // onderhoudsmodus de poort uitschakelen precies wanneer hij nodig is.
+  //
+  // Let op wat eruit volgt voor de eigenaar: de bypass hieronder helpt hem
+  // niet voorbij het landfilter. In de praktijk maakt dat niets uit, want de
+  // CDN van de hostingpartij weigert hem dan al aan de rand — maar reken er
+  // niet op dat je vanuit het buitenland binnenkomt (@docs/DECISIONS.md #47).
   const closed = maintenanceResponse(request);
   if (closed) return closed;
 
