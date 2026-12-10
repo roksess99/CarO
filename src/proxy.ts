@@ -3,6 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
 import { RENAMED_CATEGORY_SLUGS } from "./lib/catalog/category-labels";
 import { guard, readVisitor } from "./lib/edge/guard";
+import {
+  isMaintenanceMode,
+  maintenanceBypassSecret,
+  secretMatches,
+} from "./lib/maintenance";
 
 const handleLocale = createMiddleware(routing);
 
@@ -75,6 +80,85 @@ function canonicalHostUrl(request: NextRequest): URL | null {
   return url;
 }
 
+const BYPASS_COOKIE = "caro-preview";
+
+/**
+ * Onderhoudspagina (`MAINTENANCE_MODE=true`, zie lib/maintenance.ts).
+ *
+ * **Status 503 met Retry-After**, geen 200: zo leest een zoekmachine het als
+ * tijdelijk en blijven de posities staan. Kale HTML zonder React, lettertype
+ * of afbeelding: deze pagina moet ook onder een stortvloed bots niets kosten.
+ *
+ * De eigenaar komt erlangs met `?preview=<MAINTENANCE_BYPASS>`; dat zet een
+ * cookie voor een dag. Het geheim gaat daarna uit de URL, zodat het niet in
+ * de geschiedenis of een gedeelde link blijft staan.
+ */
+function maintenanceResponse(request: NextRequest): NextResponse | null {
+  if (!isMaintenanceMode()) return null;
+
+  const secret = maintenanceBypassSecret();
+  if (secret) {
+    const fromQuery = request.nextUrl.searchParams.get("preview") ?? undefined;
+    if (secretMatches(fromQuery, secret)) {
+      const clean = new URL(request.nextUrl);
+      clean.searchParams.delete("preview");
+      const res = NextResponse.redirect(clean, 307);
+      res.cookies.set(BYPASS_COOKIE, secret, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24,
+        path: "/",
+      });
+      return res;
+    }
+    if (secretMatches(request.cookies.get(BYPASS_COOKIE)?.value, secret)) {
+      return null;
+    }
+  }
+
+  return new NextResponse(MAINTENANCE_HTML, {
+    status: 503,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Retry-After": "86400",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}
+
+// Merkkleuren uit docs/BRAND.md: oranje alleen op antraciet (6,6:1), nooit
+// als tekst op licht. Tekst in beide talen, want de taal is hier nog niet
+// bepaald — dat doet next-intl pas ná deze stap.
+const MAINTENANCE_HTML = `<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CaroParts – tijdelijk gesloten</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0E1013;color:#F5F6F7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;padding:24px;box-sizing:border-box}
+  main{max-width:460px;text-align:center}
+  .bar{width:48px;height:4px;background:#FF6A13;margin:0 auto 24px}
+  h1{font-size:1.75rem;margin:0 0 12px;color:#FF6A13}
+  p{margin:0 0 12px;color:#c9ced4}
+  .en{margin-top:24px;font-size:.9rem;color:#9aa1aa}
+  a{color:#FF6A13}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"></div>
+  <h1>Tijdelijk gesloten</h1>
+  <p>CaroParts is even gesloten voor onderhoud. Bestellen kan op dit moment niet.</p>
+  <p>Heb je al besteld? Die bestelling loopt gewoon door. Vragen: <a href="mailto:info@caroparts.nl">info@caroparts.nl</a></p>
+  <p class="en">CaroParts is temporarily closed for maintenance. Orders already placed are not affected.</p>
+</main>
+</body>
+</html>`;
+
 export default function proxy(request: NextRequest) {
   // **De poortwachter staat vóór alles.** Een geweigerd verzoek mag geen
   // omleiding, geen taalkeuze en geen pagina kosten — en vooral geen aanroep
@@ -84,6 +168,11 @@ export default function proxy(request: NextRequest) {
   if (oordeel.toegang === "geweigerd") {
     return weiger(oordeel.status, oordeel.reden);
   }
+  // Vóór alles: in onderhoud is er geen omleiding of taalkeuze nodig, en
+  // ook geen Server Action — die posten naar het paginapad en komen hier
+  // dus ook langs.
+  const closed = maintenanceResponse(request);
+  if (closed) return closed;
 
   const apex = canonicalHostUrl(request);
   if (apex) return NextResponse.redirect(apex, 301);
