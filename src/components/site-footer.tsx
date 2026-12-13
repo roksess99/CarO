@@ -80,47 +80,47 @@ export function SiteFooter() {
         >
           <Column title={t("serviceTitle")}>
             <li>
-              <Link href="/contact" className={linkClass}>
+              <Link prefetch={false} href="/contact" className={linkClass}>
                 {t("contactLink")}
               </Link>
             </li>
             <li>
-              <Link href="/reviews" className={linkClass}>
+              <Link prefetch={false} href="/reviews" className={linkClass}>
                 {t("reviewsLink")}
               </Link>
             </li>
             <li>
-              <Link href="/returns" className={linkClass}>
+              <Link prefetch={false} href="/returns" className={linkClass}>
                 {t("returnsLink")}
               </Link>
             </li>
             <li>
-              <Link href="/faq" className={linkClass}>
+              <Link prefetch={false} href="/faq" className={linkClass}>
                 {t("faqLink")}
               </Link>
             </li>
             <li>
-              <Link href="/guides" className={linkClass}>
+              <Link prefetch={false} href="/guides" className={linkClass}>
                 {t("guidesLink")}
               </Link>
             </li>
             <li>
-              <Link href="/about" className={linkClass}>
+              <Link prefetch={false} href="/about" className={linkClass}>
                 {t("aboutLink")}
               </Link>
             </li>
             <li>
-              <Link href="/terms" className={linkClass}>
+              <Link prefetch={false} href="/terms" className={linkClass}>
                 {t("termsLink")}
               </Link>
             </li>
             <li>
-              <Link href="/privacy" className={linkClass}>
+              <Link prefetch={false} href="/privacy" className={linkClass}>
                 {t("privacyLink")}
               </Link>
             </li>
             <li>
-              <Link href="/cart" className={linkClass}>
+              <Link prefetch={false} href="/cart" className={linkClass}>
                 {t("cartLink")}
               </Link>
             </li>
@@ -131,13 +131,14 @@ export function SiteFooter() {
                 aanbiedingen alsnog kunnen vinden. De pagina zegt het eerlijk
                 als er niets loopt. */}
             <li>
-              <Link href="/offers" className={linkClass}>
+              <Link prefetch={false} href="/offers" className={linkClass}>
                 {t("offersLink")}
               </Link>
             </li>
             {PRODUCT_FAMILIES.map((family) => (
               <li key={family}>
                 <Link
+        prefetch={false}
                   href={{
                     pathname: "/[family]",
                     params: { family: familySlug(family, locale) },
@@ -149,7 +150,7 @@ export function SiteFooter() {
               </li>
             ))}
             <li>
-              <Link href="/my-car" className={linkClass}>
+              <Link prefetch={false} href="/my-car" className={linkClass}>
                 {t("myCarLink")}
               </Link>
             </li>
@@ -159,6 +160,7 @@ export function SiteFooter() {
             {CAR_MAKES.map((make) => (
               <li key={make}>
                 <Link
+        prefetch={false}
                   href={{ pathname: "/my-car", query: { merk: make } }}
                   className={linkClass}
                 >
@@ -167,7 +169,7 @@ export function SiteFooter() {
               </li>
             ))}
             <li>
-              <Link href="/my-car" className={`${linkClass} font-semibold`}>
+              <Link prefetch={false} href="/my-car" className={`${linkClass} font-semibold`}>
                 {t("moreMakes")} ›
               </Link>
             </li>
@@ -177,6 +179,7 @@ export function SiteFooter() {
             {PART_BRANDS.map((brand) => (
               <li key={brand}>
                 <Link
+        prefetch={false}
                   href={{ pathname: "/search", query: { q: brand } }}
                   className={linkClass}
                 >
@@ -194,6 +197,7 @@ export function SiteFooter() {
             {POPULAR_PARTS.map((part) => (
               <li key={part.key}>
                 <Link
+        prefetch={false}
                   href={{
                     pathname: "/[family]",
                     params: { family: familySlug("onderdelen", locale) },

@@ -5303,3 +5303,61 @@ kost en zijn limiet niet meer kan raken via deze weg.
 Het dashboard zegt het er ook bij: de tegel "Leverancierskosten vandaag"
 blijft op nul staan en vermeldt waarom, zodat die nul niet gelezen wordt als
 een teller die stuk is.
+
+---
+
+## 50. Minder verzoeken, een cache die een deploy overleeft — 2026-12-13
+
+Een bezoeker uit Nederland kreeg na drie of vier klikken "Te veel verzoeken".
+De 429 droeg `x-caro-reason: tempo` op een echte paginalading
+(`sec-fetch-dest: document`).
+
+### Wat gemeten is en wat niet
+
+GEMETEN op de live site (Chrome, 2026-12-13): een eerste paginalading van
+`/nl` geeft 1 document en ongeveer 32 `_rsc`-verzoeken, de prefetch van
+`next/link`. Gemiddeld ~18 per lading daarna, en dezelfde URL's komen terug.
+De poort telde die op dezelfde 100 per minuut als een echte klik.
+
+**NIET bewezen: dat dit de enige oorzaak is.** Een gedeeld IP-adres achter de
+CDN van Hostinger (`x-forwarded-for`) zou hetzelfde beeld geven. Controleer na
+de deploy of een 429 nog voorkomt, en met welke reden.
+
+### Wat er veranderd is
+
+| Wat | Waar |
+|---|---|
+| Achtergrondverzoeken (GET zonder `text/html` in `Accept`) tellen apart: 300 per minuut en 3.000 per uur. Paginaladingen en POST's (Server Actions) blijven op 100 per minuut en 1.500 per uur | `lib/edge/guard.ts` |
+| `prefetch={false}` op 40 links: footer, homepage-linklijsten, bandenmaten, merken, productkaarten, zoeksuggesties, paginering, filters. Header, familietegels en tabbalk prefetchen nog | 15 componenten |
+| Warmrondje elke zes uur in plaats van elk uur (`PARTS_REVALIDATE` is 300 s, dus elk rondje is echt verkeer: ~480–720 aanroepen per dag naar ~90) | `lib/prices/clock.ts` |
+| Warmvolgorde: merkenlijst, homepagebandenrij, categorieën, dán de seizoenszoekopdrachten (14–24 s koud per stuk) | `lib/catalog/warm.ts` |
+| De eerste twee productkaarten op een categoriepagina laden met `priority` (LCP) | `product-grid.tsx`, `product-card.tsx` |
+| `next-intl` 4.13.5 → 4.17.2: vier adviezen van 3 december (DoS via `Accept-Language`, twee open redirects, trage padmatching) | `package.json` |
+
+**Het Accept-signaal is een bewering van de client**, net als de user-agent:
+een script kan `Accept: */*` sturen en komt dan in de achtergrondteller. Wat
+de kosten werkelijk begrenst blijft het plafond in `lib/catalog/throttle.ts`
+en het dagbudget (#47). Next haalt `rsc`, `next-router-prefetch` en `?_rsc=`
+weg vóór `proxy.ts` het verzoek ziet (GEMETEN lokaal), dus een header-test op
+prefetch werkt niet.
+
+### De cachemap
+
+De deploylog van Hostinger laat per deploy een nieuwe versiemap zien, dus
+`.next/cache` begint leeg: de eerste bezoeker van elke categorie wacht 6–24 s
+(#32). `lib/persistent-cache.ts` laat bij het opstarten `.next/cache` naar
+`CARO_CACHE_DIR` wijzen. **Zonder die variabele doet het niets.** Fetch-
+antwoorden ouder dan 24 uur gaan bij het opstarten weg, zodat een lange
+stilstand geen prijzen van dagen oud uitserveert; het afrekenen rekent altijd
+opnieuw uit. GEMETEN lokaal: oude ingang verwijderd, nieuwe bewaard, omgezette
+afbeelding na een herstart als `HIT` uit de map.
+
+**Nog niet gedaan:** `CARO_CACHE_DIR` bij Hostinger zetten (een absoluut pad
+buiten de projectmap, bijvoorbeeld `/home/<gebruiker>/caro-cache`) en een
+deploy om het te zien werken.
+
+### Wat de build bij Hostinger liet zien
+
+De `fetch failed`-meldingen in de buildlog van 11 december kwamen doordat het
+account bij de leverancier toen geblokkeerd was (eigenaar, 2026-12-13); ze
+zeggen niets over de bouwmachine zelf.

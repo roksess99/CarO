@@ -42,6 +42,7 @@ export async function PopularTyreSizes({
           return (
             <li key={label}>
               <Link
+        prefetch={false}
                 href={{
                   pathname: "/[family]",
                   params: { family: familySlug("banden", locale) },
@@ -74,6 +75,7 @@ export async function PopularTyreSizes({
         {seasonLinksForDate(new Date()).map((season) => (
           <li key={season}>
             <Link
+        prefetch={false}
               href={{
                 pathname: "/[family]",
                 params: { family: familySlug("banden", locale) },

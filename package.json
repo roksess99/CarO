@@ -20,7 +20,7 @@
   "dependencies": {
     "mysql2": "^3.26.5",
     "next": "16.4.6",
-    "next-intl": "^4.13.5",
+    "next-intl": "^4.17.2",
     "nodemailer": "^10.6.6",
     "pdf-lib": "^1.17.1",
     "react": "19.2.8",

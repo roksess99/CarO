@@ -59,6 +59,7 @@ export async function HomeFaq({ locale }: { locale: string }) {
           <ul className="mt-6 space-y-2 text-sm">
             <li>
               <Link
+        prefetch={false}
                 href="/faq"
                 className="snap font-semibold underline decoration-caro-orange decoration-2 underline-offset-4"
               >
@@ -68,6 +69,7 @@ export async function HomeFaq({ locale }: { locale: string }) {
             {tyreGuide && (
               <li>
                 <Link
+        prefetch={false}
                   href={{
                     pathname: "/guides/[guide]",
                     params: { guide: guideSlug(tyreGuide, locale) },

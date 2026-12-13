@@ -60,6 +60,7 @@ export async function HomeAbout() {
             {links.map((link) => (
               <li key={link.href}>
                 <Link
+        prefetch={false}
                   href={link.href}
                   className="font-semibold underline decoration-caro-orange decoration-2 underline-offset-4 hover:text-foreground"
                 >

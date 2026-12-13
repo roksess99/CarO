@@ -22,6 +22,11 @@ export async function register(): Promise<void> {
   // gaan bevragen terwijl er niemand naar kijkt.
   if (process.env.NODE_ENV !== "production") return;
 
+  // Eerst de cachemap: het warmrondje van de klok hieronder vult hem, en
+  // dat moet al in de map buiten de projectmap landen.
+  const { linkPersistentCache } = await import("@/lib/persistent-cache");
+  linkPersistentCache();
+
   const { startPriceClock } = await import("@/lib/prices/clock");
   startPriceClock();
 }

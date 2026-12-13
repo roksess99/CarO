@@ -4,6 +4,7 @@ import {
   type ProductFamily,
 } from "@/lib/catalog/families";
 import { HOME_TYRE_SIZE } from "@/lib/catalog/popular-tyre-sizes";
+import { vehicleMakeNames } from "@/lib/vehicle/makes";
 import { getCatalogProvider } from "@/lib/catalog/provider";
 import {
   SEASON_LANDINGS,
@@ -38,9 +39,10 @@ import {
  * opgehaald.** Dat is precies één situatie: een verse `.next/cache`, dus na
  * elke deploy.
  *
- * Daarom loopt dit één rondje en niet elke paar minuten. Elk uur opnieuw is
- * dan bijna gratis — alles staat er al — en het vangt het geval af waarin de
- * cache tussendoor is opgeruimd.
+ * Daarom loopt dit één rondje en niet elke paar minuten. Het komt daarna
+ * elke zes uur terug (`clock.ts`) om het geval af te vangen waarin de cache
+ * tussendoor is opgeruimd. **Dat is niet gratis**: `PARTS_REVALIDATE` is 300
+ * seconden, dus elk rondje is echt verkeer bij de leverancier (#45).
  *
  * ---------------------------------------------------------------------------
  * WAT HET AANRAAKT, EN WAAROM PRECIES DAT
@@ -120,15 +122,15 @@ export async function warmCatalog(): Promise<WarmResult & { skipped: boolean }> 
     (family) => !usesVehicleCatalog(family),
   );
 
-  // Zoekopdrachten op band die een vaste pagina hebben: de rij op de
-  // homepage en de seizoenspagina's. Zelfde term en zelfde limit als daar.
-  const bandenZoeken = [
-    tyreSearchTerm(HOME_TYRE_SIZE, null),
-    ...SEASON_LANDINGS.map(seasonSearchTerm),
-  ];
+  // Zoekopdrachten op band die een vaste pagina hebben. Zelfde term en zelfde
+  // limit als daar. De homepagerij gaat vooraf aan de categorieën, de drie
+  // seizoenspagina's erachter: die kosten koud 14 tot 24 seconden per stuk en
+  // zouden anders de categorieën waar de meeste bezoekers landen laten wachten.
+  const bandenHome = [tyreSearchTerm(HOME_TYRE_SIZE, null)];
+  const bandenSeizoen = SEASON_LANDINGS.map(seasonSearchTerm);
 
-  try {
-    for (const search of bandenZoeken) {
+  const zoek = async (zoektermen: string[]) => {
+    for (const search of zoektermen) {
       try {
         await provider.getParts({
           family: "banden",
@@ -141,6 +143,21 @@ export async function warmCatalog(): Promise<WarmResult & { skipped: boolean }> 
       }
       await rust(PAUSE_MS);
     }
+  };
+
+  try {
+    // De merkenlijst: `[locale]/layout.tsx` wacht erop vóór élke dynamische
+    // pagina, dus een koude lijst vertraagt de eerste byte van alles. Eén
+    // aanroep, dezelfde als die van de layout.
+    try {
+      await vehicleMakeNames();
+      calls += 1;
+    } catch (error) {
+      errors.push(`merkenlijst: ${melding(error)}`);
+    }
+    await rust(PAUSE_MS);
+
+    await zoek(bandenHome);
 
     for (const family of bladerbaar) {
       // 1. De categorieboom. Die zit een uur in de cache en wordt door de
@@ -171,6 +188,8 @@ export async function warmCatalog(): Promise<WarmResult & { skipped: boolean }> 
         await rust(PAUSE_MS);
       }
     }
+
+    await zoek(bandenSeizoen);
   } finally {
     running = false;
   }

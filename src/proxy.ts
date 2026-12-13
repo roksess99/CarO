@@ -164,7 +164,7 @@ export default function proxy(request: NextRequest) {
   // omleiding, geen taalkeuze en geen pagina kosten — en vooral geen aanroep
   // bij de groothandel, want dat is wat de botaanval van 9 december duur
   // maakte (@docs/DECISIONS.md #47).
-  const oordeel = guard(readVisitor(request.headers));
+  const oordeel = guard(readVisitor(request.headers, request.method));
   if (oordeel.toegang === "geweigerd") {
     return weiger(oordeel.status, oordeel.reden);
   }

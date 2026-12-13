@@ -170,6 +170,7 @@ export function SearchBox({
             {suggestions.map((suggestion, index) => (
               <li key={suggestion.id}>
                 <Link
+        prefetch={false}
                   id={`${listId}-${index}`}
                   role="option"
                   aria-selected={index === highlighted}

@@ -73,6 +73,7 @@ export async function MaintenanceLinks() {
                 {column.parts.map((key) => (
                   <li key={key}>
                     <Link
+        prefetch={false}
                       href={{
                         pathname: "/[family]",
                         params: { family: parts },
@@ -87,6 +88,7 @@ export async function MaintenanceLinks() {
                 {column.key === "apk" && (
                   <li>
                     <Link
+        prefetch={false}
                       href={{
                         pathname: "/[family]",
                         params: { family: familySlug("banden", locale) },

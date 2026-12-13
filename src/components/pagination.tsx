@@ -55,6 +55,7 @@ export function Pagination({
         {current > 1 && (
           <li>
             <Link
+        prefetch={false}
               href={hrefFor(current - 1)}
               className={`${link} border-border hover:border-caro-orange hover:bg-surface`}
             >
@@ -82,6 +83,7 @@ export function Pagination({
               </span>
             ) : (
               <Link
+        prefetch={false}
                 href={hrefFor(page)}
                 aria-label={labels.page(page)}
                 className={`${link} border-border text-muted hover:border-caro-orange hover:text-foreground`}
@@ -94,6 +96,7 @@ export function Pagination({
         {hasNext && (
           <li>
             <Link
+        prefetch={false}
               href={hrefFor(current + 1)}
               className={`${link} border-border hover:border-caro-orange hover:bg-surface`}
             >
