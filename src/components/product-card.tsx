@@ -22,7 +22,14 @@ import { formatPriceCents } from "@/lib/format";
  * De voorraadbadge blijft wel staan. Die is één woord en bepaalt mede of
  * iemand op kopen klikt; hem weglaten zou de klant iets onthouden.
  */
-export function ProductCard({ part }: { part: Part }) {
+export function ProductCard({
+  part,
+  priority = false,
+}: {
+  part: Part;
+  /** Foto met voorrang laden (LCP-kandidaat boven de vouw), zie `ProductGrid` */
+  priority?: boolean;
+}) {
   const t = useTranslations("product");
   const tFilters = useTranslations("filters");
   const locale = useLocale();
@@ -43,7 +50,7 @@ export function ProductCard({ part }: { part: Part }) {
         percent={part.discountPercent}
         className="absolute start-2 top-2 z-10 shadow-sm"
       />
-      <Link href={href} tabIndex={-1} aria-hidden="true">
+      <Link prefetch={false} href={href} tabIndex={-1} aria-hidden="true">
         {/* object-contain: een band is rond en mag niet bijgesneden worden.
 
             **Op een telefoon 4:3, daarboven vierkant.** GEMETEN 2026-09-21 op
@@ -62,6 +69,7 @@ export function ProductCard({ part }: { part: Part }) {
             alt=""
             width={400}
             height={400}
+            priority={priority}
             sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 45vw"
             className="aspect-4/3 w-full bg-surface object-contain transition-opacity group-hover:opacity-90 sm:aspect-square"
           />
@@ -76,7 +84,7 @@ export function ProductCard({ part }: { part: Part }) {
       <div className="flex flex-1 flex-col p-3">
         {/* line-clamp: twee regels houdt elke kaart in het grid even hoog */}
         <h3 className="line-clamp-2 text-sm font-semibold">
-          <Link href={href} className="hover:underline">
+          <Link prefetch={false} href={href} className="hover:underline">
             {part.name}
           </Link>
         </h3>
@@ -113,6 +121,7 @@ export function ProductCard({ part }: { part: Part }) {
           <div className="mt-3 flex gap-2">
             <AddToCartButton part={part} variant="icon" className="flex-1" />
             <Link
+        prefetch={false}
               href={href}
               aria-label={t("viewAria", { name: part.name })}
               title={t("view")}

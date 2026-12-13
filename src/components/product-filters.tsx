@@ -79,6 +79,7 @@ export async function ProductFilters({
         <h2 className="hidden text-lg lg:block">{t("title")}</h2>
         {activeCount > 0 && (
           <Link
+        prefetch={false}
             href={hrefFor({})}
             scroll={false}
             className="text-sm text-muted underline underline-offset-4 hover:text-foreground"
@@ -103,6 +104,7 @@ export async function ProductFilters({
               return (
                 <li key={`${key}:${value}`}>
                   <Link
+        prefetch={false}
                     href={hrefFor(toggleFilter(selected, key, value))}
                     scroll={false}
                     className="inline-flex items-center gap-1 rounded-md border border-caro-orange px-2 py-1 text-xs font-medium text-foreground hover:bg-surface"
@@ -148,6 +150,7 @@ export async function ProductFilters({
                   return (
                     <li key={option.value}>
                       <Link
+        prefetch={false}
                         href={hrefFor(
                           toggleFilter(selected, group.key, option.value),
                         )}

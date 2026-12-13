@@ -66,6 +66,7 @@ export async function TyreBrandFilter({
   ) => (
     <li key={label}>
       <Link
+        prefetch={false}
         href={href}
         aria-current={isActive ? "true" : undefined}
         // Geen scroll naar boven: de klant staat bij de merken en wil de

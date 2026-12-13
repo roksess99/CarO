@@ -36,7 +36,11 @@ import { withinLimit, type RateLimit } from "@/lib/limit";
  * juist omdat deze poort te omzeilen is.
  */
 
-/** Hoeveel een gewone bezoeker mag. Ruim voor een mens die snel doorklikt. */
+/**
+ * Hoeveel een gewone bezoeker mag aan paginaladingen en acties (POST), **zonder**
+ * de achtergrondverzoeken van `next/link` (zie hieronder). Ongewijzigd op 100:
+ * de diagnose wijst naar de prefetch en niet naar deze grens.
+ */
 const BEZOEKER_PER_MINUUT: RateLimit = {
   bucket: "poort-minuut",
   max: 100,
@@ -44,8 +48,35 @@ const BEZOEKER_PER_MINUUT: RateLimit = {
 };
 
 /**
- * En hoeveel per uur. Dít is de grens die de aanval van 9 december gestopt
- * zou hebben: die liep op ruim 2.500 verzoeken per uur.
+ * De prefetch van `next/link`, apart geteld. VERMOEDELIJKE OORZAAK 2026-12-13, lokaal nagebootst en nog niet
+ * op de live site gemeten: een Nederlandse bezoeker kreeg na drie of vier klikken "Te veel verzoeken".
+ * Elke pagina bevat tientallen links en Next haalt de zichtbare vooraf op,
+ * dus één paginaweergave kan tientallen verzoeken kosten (niet geteld) — en die telden mee op
+ * dezelfde 100 per minuut als een echte klik.
+ *
+ * Niet vrijgesteld maar ruimer: de header is door een script na te maken,
+ * dus zonder eigen teller zou "prefetch" een achterdeur zijn. Wat achter de
+ * poort ligt blijft beschermd door het dagbudget en het plafond op
+ * leveranciersaanroepen.
+ */
+const PREFETCH_PER_MINUUT: RateLimit = {
+  bucket: "poort-prefetch-minuut",
+  max: 300,
+  windowMs: 60_000,
+};
+
+const PREFETCH_PER_UUR: RateLimit = {
+  bucket: "poort-prefetch-uur",
+  max: 3_000,
+  windowMs: 60 * 60_000,
+};
+
+/**
+ * En hoeveel per uur. Dit is de grens die de aanval van 9 december gestopt
+ * zou hebben (ruim 2.500 per uur) — **maar alleen voor verzoeken die om HTML
+ * vragen of een POST zijn.** Een script dat een brede `Accept` stuurt valt in de
+ * achtergrondteller en mag 3.000 per uur. Wat dan nog beschermt is het
+ * plafond op leveranciersaanroepen en het dagbudget, niet deze poort.
  */
 const BEZOEKER_PER_UUR: RateLimit = {
   bucket: "poort-uur",
@@ -136,12 +167,18 @@ export type Oordeel =
 
 interface Verzoek {
   userAgent: string | null;
+  /**
+   * Een achtergrondverzoek van `next/link` (prefetch of soft-navigatie): een
+   * GET zonder `text/html` in `Accept`. Een POST (Server Action) is dat nooit:
+   * die kost de leverancier tot vier aanroepen en blijft op de strenge teller.
+   */
+  prefetch: boolean;
   /** Adres van de bezoeker; alleen om te tellen, het wordt nergens bewaard */
   adres: string;
   land: string | null;
 }
 
-export function readVisitor(headers: Headers): Verzoek {
+export function readVisitor(headers: Headers, method = "GET"): Verzoek {
   const vast = process.env.CARO_GEO_HEADER;
   const namen = vast ? [vast.toLowerCase()] : GEO_HEADERS;
   let land: string | null = null;
@@ -155,8 +192,19 @@ export function readVisitor(headers: Headers): Verzoek {
     }
   }
 
+  
+  // **De RSC-headers zijn hier weg**: Next haalt `rsc`, `next-router-prefetch`
+  // en `?_rsc=` eruit vóór `proxy.ts` het verzoek ziet (lokaal gemeten
+  // 2026-12-13). `Accept` blijft wél staan, en dát onderscheidt de twee: een
+  // paginalading vraagt om `text/html`, een prefetch of soft-navigatie van
+  // `next/link` niet. Dit is een bewering van de client, net als de
+  // user-agent — daarom een eigen, begrensde teller en geen vrijstelling.
+  const prefetch =
+    method === "GET" && !(headers.get("accept") ?? "").includes("text/html");
+
   return {
     userAgent: headers.get("user-agent"),
+    prefetch,
     adres:
       headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       headers.get("x-real-ip") ||
@@ -193,17 +241,25 @@ export function guard(verzoek: Verzoek): Oordeel {
     return { toegang: "geweigerd", status: 429, reden: "naamloos-tempo" };
   }
 
-  const perMinuut =
-    soort === "zoekmachine" ? ZOEKMACHINE_PER_MINUUT : BEZOEKER_PER_MINUUT;
-  const perUur = soort === "zoekmachine" ? ZOEKMACHINE_PER_UUR : BEZOEKER_PER_UUR;
+  // Een zoekmachine prefetcht niet; wie het toch meestuurt blijft op de
+  // strenge zoekmachineteller.
+  const bezoekerMinuut = verzoek.prefetch ? PREFETCH_PER_MINUUT : BEZOEKER_PER_MINUUT;
+  const bezoekerUur = verzoek.prefetch ? PREFETCH_PER_UUR : BEZOEKER_PER_UUR;
+  const perMinuut = soort === "zoekmachine" ? ZOEKMACHINE_PER_MINUUT : bezoekerMinuut;
+  const perUur = soort === "zoekmachine" ? ZOEKMACHINE_PER_UUR : bezoekerUur;
 
   // **Beide tellers lopen altijd.** Eerst de uurteller en dan pas afwijzen:
   // zou je bij een volle minuutteller de uurteller overslaan, dan kan een
   // aanvaller zijn uurbudget eindeloos uitsmeren door hard genoeg te duwen.
   const minuutOk = withinLimit(verzoek.adres, perMinuut);
   const uurOk = withinLimit(verzoek.adres, perUur);
-  if (!minuutOk) return { toegang: "geweigerd", status: 429, reden: "tempo" };
-  if (!uurOk) return { toegang: "geweigerd", status: 429, reden: "uurtempo" };
+  const achtervoegsel = verzoek.prefetch ? "-prefetch" : "";
+  if (!minuutOk) {
+    return { toegang: "geweigerd", status: 429, reden: `tempo${achtervoegsel}` };
+  }
+  if (!uurOk) {
+    return { toegang: "geweigerd", status: 429, reden: `uurtempo${achtervoegsel}` };
+  }
 
   return { toegang: "door" };
 }

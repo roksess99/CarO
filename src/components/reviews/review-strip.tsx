@@ -27,6 +27,7 @@ export async function ReviewStrip() {
   return (
     <section className="site-container pb-16 md:pb-24">
       <Link
+        prefetch={false}
         href="/reviews"
         className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-border bg-surface p-5 hover:border-caro-orange"
       >

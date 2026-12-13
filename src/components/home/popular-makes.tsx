@@ -28,6 +28,7 @@ export async function PopularMakes() {
         {CAR_MAKES.map((make) => (
           <li key={make}>
             <Link
+        prefetch={false}
               href={{ pathname: "/my-car", query: { merk: make } }}
               className="snap flex h-full items-center rounded-control border border-border bg-background px-3 py-2 text-sm font-semibold hover:border-caro-orange hover:bg-surface"
             >
@@ -38,6 +39,7 @@ export async function PopularMakes() {
       </ul>
       <p className="mt-4 text-sm">
         <Link
+        prefetch={false}
           href="/my-car"
           className="snap font-semibold underline decoration-caro-orange decoration-2 underline-offset-4"
         >

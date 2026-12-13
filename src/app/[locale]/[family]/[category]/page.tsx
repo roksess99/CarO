@@ -583,7 +583,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                 : tFilters("resultCount", { count: parts.length })}
           </p>
           <div className="mt-4">
-            <ProductGrid parts={parts} />
+            <ProductGrid parts={parts} priorityCount={2} />
           </div>
 
           {/* Even veel treffers als gevraagd? Dan is er waarschijnlijk meer.

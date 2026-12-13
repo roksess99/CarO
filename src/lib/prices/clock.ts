@@ -39,6 +39,19 @@ const FIRST_TICK_MS = 5 * 60_000;
  */
 const WARM_FIRST_MS = 45_000;
 
+/**
+ * Hoe vaak het warmrondje daarna terugkomt: elke zes uur, niet elk uur.
+ *
+ * `PARTS_REVALIDATE` is 300 seconden, korter dan de tik, dus élk rondje is
+ * echt verkeer bij de leverancier (zo'n twintig aanroepen, ~820 artikelen) —
+ * het commentaar in `warm.ts` zei lang "bijna gratis" en dat klopte niet
+ * (@docs/DECISIONS.md #45). Snelheid verliest de bezoeker er niet mee: een
+ * verlopen ingang wordt direct uitgeserveerd en op de achtergrond ververst
+ * (#32, GEMETEN 0,09 s). Het rondje vangt alleen een opgeruimde cache af.
+ * Van 24 naar 4 rondjes per dag.
+ */
+const WARM_REPEAT_MS = 6 * 60 * 60_000;
+
 let started = false;
 
 export function startPriceClock(): void {
@@ -123,7 +136,7 @@ export function startPriceClock(): void {
 
   const firstWarm = setTimeout(() => {
     warm();
-    const repeatWarm = setInterval(warm, TICK_MS);
+    const repeatWarm = setInterval(warm, WARM_REPEAT_MS);
     repeatWarm.unref?.();
   }, WARM_FIRST_MS);
   firstWarm.unref?.();

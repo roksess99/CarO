@@ -84,6 +84,7 @@ export async function HowItWorks() {
             {step.link && (
               <p className="mt-3 text-sm">
                 <Link
+        prefetch={false}
                   href={step.link.href}
                   className="snap font-semibold underline decoration-caro-orange decoration-2 underline-offset-4"
                 >

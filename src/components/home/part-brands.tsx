@@ -30,6 +30,7 @@ export async function PartBrands() {
         {PART_BRANDS.map((brand) => (
           <li key={brand}>
             <Link
+        prefetch={false}
               href={{ pathname: "/search", query: { q: brand } }}
               className="snap flex h-full items-center rounded-control border border-border bg-background px-3 py-2 text-sm font-semibold hover:border-caro-orange hover:bg-surface"
             >

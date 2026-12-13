@@ -36,6 +36,7 @@ export async function PopularParts() {
       <div className="ruled flex flex-wrap items-baseline justify-between gap-4">
         <h2 className="text-step-h2">{t("partsTitle")}</h2>
         <Link
+        prefetch={false}
           href="/my-car"
           className="snap text-sm font-semibold underline decoration-caro-orange decoration-2 underline-offset-4"
         >
@@ -59,6 +60,7 @@ export async function PopularParts() {
           return (
             <li key={part.key}>
               <Link
+        prefetch={false}
                 href={{
                   pathname: "/[family]",
                   params: { family: parts },
