@@ -302,6 +302,44 @@ messages/nl.json, en.json
 - Keuze staat niet in dit bestand: vraag het.
 - Klopt een aanname hier niet meer: zeg het en werk dit bestand bij.
 
+## Werken met agents
+
+Er staan zeven subagents in `.claude/agents/`. Jij bent de **Lead Engineer**: je
+houdt de regie, stuurt ze aan met de Task-tool en bent eindverantwoordelijk.
+Zij leveren één rapport en roepen nooit zelf een subagent aan.
+
+| Agent | Doet | Mag niet |
+|---|---|---|
+| `analyst` | story of bug analyseren, reproduceren, opties | wijzigen, installeren |
+| `engineer` | het goedgekeurde plan uitvoeren | afwijken zonder melden, pushen, deployen |
+| `reviewer` | review op geld, security, AVG, kosten, a11y, SEO | wijzigen |
+| `tester` | baseline en na-meting, testrapport | applicatiecode wijzigen |
+| `ux-designer` | ontwerpspec of UX-audit binnen @docs/BRAND.md | applicatiecode schrijven |
+| `seo-specialist` | SEO/AEO/GEO-audit of spec | applicatiecode schrijven |
+| `docs-writer` | report-out, README, klantinstructie (Haiku) | @docs/DECISIONS.md en dit bestand schrijven |
+
+**Werkwijze per story.** Analyse (plus een UX- of SEO-spec als de story dat
+raakt) → plan in `docs/requirements/<key>_<titel>.md` volgens `_TEMPLATE.md` →
+**GATE 1** → baseline door de Tester → implementatie → review bij meer dan drie
+bestanden of bij geld, auth of data → na-meting en testrapport → **GATE 2** →
+deploy (**GATE 3**) → push (**GATE 4**). Een gate gaat open met "GO" van de
+gebruiker, niet vanzelf.
+
+Een kleine wijziging in één bestand doe je zelf; daar is een subagent duurder
+dan hij oplevert. En toets het bewijs van een agent even hard als je eigen
+bewijs — een rapport is geen meting.
+
+**Wat agents hier moeten weten en elders niet:** `pnpm build` belt de
+groothandel en kost geld (bouw op mockdata, @docs/DECISIONS.md #46), `pnpm test`
+bestaat niet, `/api/jobs/prices` en `POST /order` zijn verboden, en elke
+leveranciersaanroep hoort langs het plafond in `lib/catalog/throttle.ts`. Dat
+staat voluit in elk agentbestand, want het mag niet afhangen van de vraag of ze
+dit bestand echt gelezen hebben.
+
+**Er is geen `docs/conventions.md` of `docs/project-context.md`.** De conventies
+staan hier, de beslissingen met hun meting in @docs/DECISIONS.md en de
+UI-regels in `.claude/rules/frontend.md`. Elk feit op één plek.
+
 ## Definition of done
 
 1. Typecheck en lint slagen
